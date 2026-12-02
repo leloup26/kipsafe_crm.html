@@ -625,7 +625,7 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
 
 <div id="app" style="display:none;flex-direction:column;height:100vh;height:100dvh">
   <header>
-    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v02/12·b96</span></div>
+    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v02/12·b97</span></div>
     <div class="h-right"><span id="sync-indic" style="font-size:11px;opacity:.75;margin-right:4px" title="Dernière synchronisation avec le serveur"></span><button id="notif-bell" onclick="openNotifPanel()" title="Notifications" style="position:relative;background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔔<span id="notif-badge" style="display:none;position:absolute;top:-5px;right:-6px;background:#ef4444;color:#fff;font-size:9px;font-weight:700;min-width:14px;height:14px;line-height:14px;border-radius:99px;text-align:center;padding:0 2px"></span></button><select id="header-viewas" style="display:none;font-size:11px;padding:3px 6px;border-radius:6px;border:none;margin-right:8px" onchange="setMemberFilter(this.value)"></select><span id="header-user" style="font-size:12px;color:#fff;margin-right:8px"></span><button id="admin-mode-btn" onclick="toggleAdminMode()" style="display:none;font-size:10px;padding:3px 8px;border:none;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;cursor:pointer;margin-right:6px;font-weight:700">🔑</button><span id="sync-pill" class="sync-pill" style="background:#fef9c3;color:#92400e">⏳ Sync...</span>&nbsp;<span id="lock-timer" style="font-size:10px;color:rgba(255,255,255,.6);margin-right:6px"></span><span class="h-date" id="header-date"></span><span class="undo-wrap"><button id="undo-btn" class="undo-btn" onclick="undoLast()">↩️ Annuler<span id="undo-count" class="undo-count" style="display:none"></span></button><button id="undo-more" class="undo-more" onclick="undoTogglePanel()" title="Historique / points de restauration">▾</button></span><button class="lock-btn" onclick="lockApp()">🔓 Verrouiller</button></div>
     <div id="undo-panel" class="undo-panel"><div class="undo-head"><span>↩️ Points de restauration</span><button class="undo-close" onclick="undoClosePanel()" aria-label="Fermer">×</button></div><div class="undo-hint">Clique une action pour revenir à cet état. Sans risque : rien n'est réellement perdu.</div><div id="undo-list" class="undo-listbox"></div></div>
   </header>
@@ -667,6 +667,10 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
           <div class="card" id="hot-top-card" style="display:none;margin-bottom:16px;border-left:3px solid #c2410c">
             <div id="hot-top-head"></div>
             <div id="hot-top"></div>
+          </div>
+          <div class="card" id="vigie-card" style="margin-bottom:16px;border-left:3px solid #0f766e">
+            <div style="display:flex;align-items:center;gap:8px"><div class="section-title" style="margin:0">🛡️ Vigie</div><span id="vigie-etat" style="margin-left:auto;font-size:12px;font-weight:700"></span></div>
+            <div id="vigie-body" style="margin-top:6px"></div>
           </div>
           <div class="card" id="visi-card" style="margin-bottom:16px">
             <div style="display:flex;align-items:center;gap:8px"><div class="section-title" style="margin:0">📈 Visibilité</div><span id="visi-maj" style="margin-left:auto;font-size:11px;color:var(--muted)"></span><button class="btn btn-xs btn-outline" onclick="openVisibilite()" title="Mettre à jour les chiffres (30 s)">✏️</button></div>
@@ -1153,7 +1157,7 @@ function isSuperAdminMode(){return isSuperAdmin()&&adminMode;} // b81 : = super 
 function canDeleteProspectUI(p){if(isDirection())return adminMode;return canEditProspect(p);} // b81 : la direction doit activer la clé pour voir/utiliser 🗑️
 function roleLabel(r){return ({admin:'👑 Super admin',co_admin:'⭐ Admin',resp_pole:'🧭 Resp. pôle',collab:'Commercial'})[r]||r;}
 function newProspectId(){return Date.now()*1000+Math.floor(Math.random()*1000);}
-const BUILD_NUM=96; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
+const BUILD_NUM=97; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
 function checkMinBuild(){try{
   const mb=Number(load('min_build',0)||0);
   if(mb<=BUILD_NUM||document.getElementById('upd-overlay'))return;
@@ -1813,6 +1817,8 @@ async function initSupabase(){
           case 'presence':presence=load('presence',{});if(chatOpen)chatRender();break;
           case 'min_build':checkMinBuild();break;
           case 'stats_visibilite':renderVisibilite();break;
+          case 'vigie':renderVigie();break;
+          case 'vigie_lock':checkVigieLock();break;
         }
         
       })
@@ -1887,7 +1893,7 @@ function renderSecretBanner(){
   const html=`<div id="secret-exp-banner" style="background:${urgent?'#fef2f2':'#fff8e1'};border:1px solid ${urgent?'#fecaca':'#ffe082'};border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px"><strong>${j<=0?'⛔ Secret d&apos;envoi Microsoft EXPIRÉ depuis le 07/03/2027':'⚠️ Le secret d&apos;envoi Microsoft expire le 07/03/2027'+(j>0?' — dans '+j+' jour(s)':'')}</strong> — sans renouvellement, plus aucun mail de prospection ne partira. À faire : Entra → « KIPSAFE CRM Mailer » → Certificats &amp; secrets → nouveau secret → remplacer GRAPH_CLIENT_SECRET dans Supabase (ou demander à Claude de guider la rotation).</div>`;
   if(b)b.outerHTML=html;else panel.insertAdjacentHTML('afterbegin',html);
 }
-function renderDashboard(){renderSecretBanner();renderSoirBanner();renderRemindersBanner();renderRelanceBanner();renderObjReviewBanner();renderRetentionBanner();renderKPIs();renderHotTop();renderVisibilite();renderScheduleToday();renderPipelineSummary();renderPlanTodayAction();renderQuickTasks();}
+function renderDashboard(){renderSecretBanner();renderSoirBanner();renderRemindersBanner();renderRelanceBanner();renderObjReviewBanner();renderRetentionBanner();renderKPIs();renderHotTop();renderVisibilite();renderVigie();checkVigieLock();renderScheduleToday();renderPipelineSummary();renderPlanTodayAction();renderQuickTasks();}
 
 // ═══ CONSERVATION RGPD DES PROSPECTS (6 mois) ═══════════════════
 const RETENTION_MONTHS=6;
@@ -2717,7 +2723,12 @@ function heatBadges(p){
 function prioLabel(v){return v==='u'?'🔴 Urgente':v==='m'?'🟠 Moyenne':v==='f'?'⚪ Faible':'';}
 function prioDot(p){const v=p.call_prio||'';return v==='u'?'🔴 ':v==='m'?'🟠 ':v==='f'?'⚪ ':'';}
 function callWeight(p){const v=p.call_prio||'';return prospectHeat(p)+(v==='u'?10000:v==='m'?5000:v==='f'?-5000:0);}
-function dansListeAppel(p){return p.call_prio!=='x'&&(prospectHeat(p)>0||p.call_prio==='u'||p.call_prio==='m'||p.call_prio==='f');}
+function ficheTest(p){ // b97 : les fiches internes/de test ne polluent jamais la liste d'appels
+  const em=String((p&&p.email)||'').toLowerCase();
+  if(/@kipsafe\.fr$|@lamaisondekelm\.org$/.test(em)||em==='galinsamuel@gmail.com')return true;
+  return /\btest\b/i.test(String((p&&p.societe)||'')+' '+String((p&&p.nom)||''));
+}
+function dansListeAppel(p){if(ficheTest(p))return false;return p.call_prio!=='x'&&(prospectHeat(p)>0||p.call_prio==='u'||p.call_prio==='m'||p.call_prio==='f');}
 function prioButtons(p){const v=p.call_prio||'';const B=(k,lb,tt)=>`<button class="btn btn-xs ${v===k?'btn-primary':'btn-outline'}" style="padding:2px 7px" title="${tt}" onclick="event.stopPropagation();setCallPrio(${p.id},'${k}')">${lb}</button>`;return `<span style="display:inline-flex;gap:4px">${B('u','🔴','À appeler en URGENCE (remonte tout en haut)')}${B('m','🟠','Priorité moyenne')}${B('f','⚪','Priorité faible (descend en bas de liste)')}${B('x','✖','Retirer de la liste À appeler')}</span>`;}
 function setCallPrio(id,v){
   const p=prospects.find(x=>x.id===id);if(!p)return;
@@ -2729,6 +2740,36 @@ function setCallPrio(id,v){
   toast(nv==='x'?'✖ Retiré de la liste À appeler':nv?('📞 '+(p.societe||p.nom)+' → '+prioLabel(nv)):'Priorité retirée');
 }
 function telLink(p){const t=String(p.tel||'').trim();if(!t)return '';const n=t.replace(/[^+\d]/g,'');return n.length>=6?`<a href="tel:${n}" onclick="event.stopPropagation()" style="white-space:nowrap;font-weight:600">📞 ${esc(t)}</a>`:esc(t);}
+// ── b98 : VIGIE — contrôles serveur toutes les 5 min (fonction vigie_kipsafe + cron), carte + verrou ──
+function renderVigie(){
+  const el=document.getElementById('vigie-body');if(!el)return;
+  const v=load('vigie',null);
+  const t=document.getElementById('vigie-etat');
+  if(!v||!v.ts){el.innerHTML='<div style="font-size:12px;color:var(--muted)">La vigie n\'a pas encore tourné.</div>';if(t)t.textContent='';return;}
+  const age=(Date.now()-new Date(v.ts).getTime())/60000;
+  const stale=age>12;
+  let h='<div style="font-size:11px;color:'+(stale?'#b45309':'var(--muted)')+';margin-bottom:4px">'+(stale?'⚠️ dernier passage il y a '+Math.round(age)+' min — la vigie semble muette':'contrôle toutes les 5 min · dernier passage il y a '+Math.max(0,Math.round(age))+' min')+'</div>';
+  h+=(Array.isArray(v.controles)?v.controles:[]).map(c=>'<div style="display:flex;gap:6px;align-items:baseline;font-size:12px;padding:2px 0"><span>'+(c.ok?'✅':'❌')+'</span><span style="font-weight:600;white-space:nowrap">'+esc(c.n||'')+'</span><span style="color:var(--muted);margin-left:auto;text-align:right">'+esc(c.d||'')+'</span></div>').join('');
+  el.innerHTML=h;
+  if(t){t.textContent=v.ok?'✅ tout est OK':'🚨 problème';t.style.color=v.ok?'#15803d':'#b91c1c';}
+}
+function checkVigieLock(){
+  const l=load('vigie_lock',null);
+  const ex=document.getElementById('vigie-lock-overlay');
+  if(!l||!l.motif){if(ex)ex.remove();return;}
+  if(ex)return;
+  const d=document.createElement('div');d.id='vigie-lock-overlay';
+  d.style.cssText='position:fixed;inset:0;background:rgba(10,20,40,.96);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
+  d.innerHTML='<div style="max-width:470px;background:#fff;border-radius:14px;padding:22px"><div style="font-size:20px;font-weight:800;color:#b91c1c">🛡️ CRM verrouillé par la vigie</div><div style="margin:10px 0;font-size:13px;line-height:1.5;color:#111">'+esc(String(l.motif||''))+'</div><div style="font-size:12px;color:#666">Un mail d\'alerte a été envoyé à sgalin@kipsafe.fr. Corrige la cause, attends le passage suivant de la vigie (5 min), puis lève le verrou.</div>'+((typeof isSuperAdmin==='function'&&isSuperAdmin())?'<button class="btn btn-primary" style="margin-top:14px" onclick="leverVigieLock()">🔓 Lever le verrou (super admin)</button>':'<div style="margin-top:14px;font-size:12px;color:#b91c1c">Seul Samuel peut lever le verrou.</div>')+'</div>';
+  document.body.appendChild(d);
+}
+function leverVigieLock(){
+  if(!isSuperAdmin()){toast('Réservé au super admin');return;}
+  if(!confirm('Lever le verrou de la vigie ?\n(Assure-toi d\'avoir corrigé la cause — elle re-verrouillera au prochain passage sinon.)'))return;
+  save('vigie_lock',{});
+  const ex=document.getElementById('vigie-lock-overlay');if(ex)ex.remove();
+  toast('🔓 Verrou levé');
+}
 // ── b96 : bloc 📈 Visibilité (site + LinkedIn) — saisie 30 s, prêt pour l'automatisation Cloudflare ──
 function renderVisibilite(){
   const el=document.getElementById('visi-body');if(!el)return;
@@ -2824,18 +2865,27 @@ async function omGo(id){
 // ── Envois programmés du matin (file camp_queue + Edge Function camp-send) ──
 function campSenderOf(p){const m=memberById(p.pris_par||p.owner);const em=((m&&m.email)||'').toLowerCase();const nm=((m&&m.name)||'').toLowerCase();if(em.includes('fcasalta')||em.includes('fcazalta')||em.includes('florian')||nm.includes('florian'))return 'florian';if(em.includes('hugessempere')||em.includes('hsempere')||em.includes('hugues')||nm.includes('hugues'))return 'hugues';return 'samuel';}
 function prospectPrenom(p){const n=String((p&&p.nom)||'').trim();if(!n)return '';const w=n.split(/\s+/)[0];return /^[A-Za-zÀ-ÿ'-]{2,}$/.test(w)?w:'';} // b91 : « Bonjour Olivier, » quand la fiche a un contact nommé
-function campModele(cle,soc,prenom){
-  soc=(soc||'').trim()||'votre entreprise';
-  const _bj='Bonjour'+(prenom?' '+prenom:'')+',';
+// b97 : TEXTES VALIDÉS (source de vérité : ~/Desktop/KIPSAFE_TEXTES_VALIDES.md — PEM v3 du 30/11,
+// corps commun « contre-expertise » du 01/12, relances R1/R2). Règles de Samuel : « Bonjour, » SANS
+// prénom (01/12) ; jours dynamiques = 2e et 4e jour ouvré suivant la date d'ENVOI (30/11).
+function joursDyn(ds){
+  let d=ds?new Date(String(ds)+'T12:00:00'):new Date();
+  if(isNaN(d.getTime()))d=new Date();
+  const T={0:'mardi ou jeudi',1:'mercredi ou vendredi',2:'jeudi ou lundi',3:'vendredi ou mardi',4:'lundi ou mercredi',5:'mardi ou jeudi',6:'mardi ou jeudi'};
+  return T[d.getDay()];
+}
+function campModele(cle,soc,prenom,ds){
+  const jd=joursDyn(ds);
+  const FIN="\n\nAuriez-vous 10 minutes à m'accorder ? Je peux vous proposer "+jd+" si vous le souhaitez.\n\nBien cordialement,";
+  const COMMUN="Bonjour,\n\nQui s'occupe de votre informatique aujourd'hui — un prestataire, quelqu'un en interne ?\n\nEt surtout : avez-vous la preuve que votre parc est réellement en conformité — antivirus actifs, mises à jour faites, sauvegardes testées ?\n\nSi cette preuve n'existe pas, nous vous proposons une contre-expertise : un regard neutre sur votre installation, avec un rapport clair de ce qui est protégé et de ce qui ne l'est pas."+FIN;
   const M={
-    'PEM Promisec':{objet:'Pourriez-vous justifier votre conformité demain ?', // b91 : modèle VALIDÉ par Samuel le 26/11
-      corps:_bj+"\n\nComment vérifiez-vous aujourd'hui que votre EDR, votre antivirus et vos autres outils de sécurité sont actifs et à jour sur tous vos équipements ? Que votre politique de sécurité est réellement appliquée ?\n\nEn cas de contrôle, voire d'attaque (ce que je ne vous souhaite pas), pourriez-vous justifier votre conformité ?\n\nNous, oui. Notre solution se déploie sans agent sur votre réseau en moins de 24 h et valide votre conformité, avec un rapport généré à la demande.\n\nJe peux vous proposer une démo de 30 minutes : seriez-vous disponible mardi à 12 h 30 ou jeudi à 18 h ?\n\nBien cordialement,"},
-    'Debal Cyber':{objet:soc+' — où en est votre sécurité informatique ?',
-      pitch:"Nous réalisons un état des lieux cybersécurité clair et rapide : vos points d'exposition, les risques hiérarchisés, et un plan d'action concret — lisible par la direction comme par l'IT."},
-    'Infogérance':{objet:soc+' — une informatique qui tourne, sans y penser',
-      pitch:"Nous prenons en charge la supervision et la maintenance de votre informatique : postes, serveurs, sauvegardes, sécurité — avec un interlocuteur unique et des engagements clairs."},
-    'Multi-offres':{objet:soc+' — votre sécurité informatique, en 15 minutes',
-      pitch:"KIPSAFE accompagne les PME et ETI sur la cybersécurité et l'infogérance : état des lieux, protection du parc, supervision continue."}
+    'PEM Promisec':{objet:'Pourriez-vous justifier votre conformité demain ?',
+      corps:"Bonjour,\n\nAntivirus, VPN, mises à jour, outils de sécurité : comment vérifiez-vous aujourd'hui qu'ils sont réellement actifs sur tous vos postes de travail et serveurs ? Que votre politique de sécurité est appliquée partout ? Pourriez-vous justifier votre conformité ?\n\nNous, oui : nous avons une solution qui se déploie sans agent sur votre réseau en moins de 24 h et valide votre conformité, avec un rapport généré à la demande."+FIN},
+    'Debal Cyber':{objet:"Savez-vous ce qu'un attaquant verrait de votre réseau ?",corps:COMMUN},
+    'Infogérance':{objet:"Qui s'occupe de votre informatique quand elle tombe en panne ?",corps:COMMUN},
+    'Multi-offres':{objet:"Votre informatique tient-elle sans personne pour la surveiller ?",corps:COMMUN},
+    'Relance douce':{objet:'',corps:"Bonjour,\n\nJe me permets de revenir vers vous : mon message est peut-être passé entre deux urgences.\n\nSi le sujet mérite 10 minutes chez vous, je peux vous proposer "+jd+", à l'heure qui vous arrange.\n\nEt si ce n'est pas le bon moment, un simple « pas maintenant » me suffit — je ne relancerai pas davantage.\n\nBien cordialement,"},
+    'Clôture':{objet:'',corps:"Bonjour,\n\nSans retour de votre part, je range le dossier — je ne veux pas encombrer votre boîte.\n\nSi le sujet revient sur la table (un contrôle, un doute, un incident), un mot et je le rouvre : les 10 minutes tiennent toujours.\n\nBonne continuation,"}
   };
   return M[cle]||M['Multi-offres'];
 }
@@ -2844,7 +2894,7 @@ function campGenMail(id){
   if(!canEditProspect(p)){toast('🔒 Assigné à '+firstName(prospectHolder(p)));return;}
   const o=campModele(p.offre,p.societe);
   p.mail_objet=o.objet;
-  p.mail_corps='Bonjour,\n\n'+o.pitch+'\n\nSeriez-vous à l\'écoute d\'un échange rapide ? Je peux vous transmettre notre plaquette (2 minutes de lecture).\n\nBien cordialement,';
+  p.mail_corps=o.corps; // b97 : les modèles portent le corps complet validé
   save('prospects',prospects);
   prospectLog(id,'✍️','Mail de prospection généré depuis le modèle '+(p.offre||'générique'));
   viewProspect(id);
@@ -2898,7 +2948,7 @@ function cqApercu(id){ // b92 : charge l'objet + le texte COMPLET dans des champ
   const p=prospects.find(x=>x.id===id);if(!p)return;
   const m=document.getElementById('cq-modele')?.value||'';
   const o=document.getElementById('cq-objet'),c=document.getElementById('cq-corps');if(!o||!c)return;
-  if(m){const _t=campModele(m,p.societe,prospectPrenom(p));o.value=_t.objet||'';c.value=_t.corps||('Bonjour,\n\n'+_t.pitch+'\n\nSeriez-vous à l\'écoute d\'un échange rapide ? Je peux vous transmettre notre plaquette (2 minutes de lecture).\n\nBien cordialement,');}
+  if(m){const _t=campModele(m,p.societe,prospectPrenom(p),document.getElementById('cq-date')?.value);o.value=_t.objet?_t.objet:('Re: '+(p.mail_objet||'notre échange'));c.value=_t.corps||'';}
   else{o.value=p.mail_objet||'';c.value=p.mail_corps||'';}
 }
 async function campProgInfo(id){
@@ -2992,8 +3042,9 @@ function campQueueOne(id){
   const sender=campSenderOf(p);
   openModal('🕗 Programmer l\'envoi',`
     <p style="font-size:13px;margin-bottom:10px;background:#eef6ff;border:1px solid #cfe3ff;border-radius:8px;padding:8px 10px">📨 Mail à <strong>${esc(dest)}</strong> — il partira de la boîte de <strong style="color:var(--accent)">${sender==='florian'?'Florian':sender==='hugues'?'Hugues':'Samuel'}</strong> (le détenteur de la fiche).</p>
+    <div id="cq-warn"></div>
     ${(function(){const _past=(Array.isArray(p.historique)?p.historique:[]).filter(e=>e&&(e.type==='📤'||e.type==='🕗')).slice(0,3);if(!_past.length)return '';return `<div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:11.5px;line-height:1.5"><b>📜 Déjà envoyé à ce prospect :</b><br>${_past.map(e=>esc(String(e.d||'')+' — '+String(e.texte||'').slice(0,95))).join('<br>')}${(p.camp_open||((p.camp_clicks||0)>0&&!p.camp_click_robot)||p.camp_secs)?`<br><span style="color:#7c3aed;font-weight:700">Sa réaction : ${p.camp_open?'📬×'+p.camp_open:''}${(p.camp_clicks&&!p.camp_click_robot)?' · 🖱×'+p.camp_clicks:''}${(p.camp_secs||0)>=20?' · ⏱ '+(p.camp_secs>=60?Math.round(p.camp_secs/60)+' min':p.camp_secs+' s')+' sur les plaquettes':''}</span>`:''} — de quoi écrire une relance qui fait suite.</div>`;})()}
-    <div class="form-group"><label class="form-label">✉️ Mail à envoyer</label><select id="cq-modele" class="form-select" onchange="cqApercu(${id})"><option value="" selected>Mail de la fiche (actuel)</option><option value="Debal Cyber">⚡ Modèle Cyber</option><option value="Infogérance">⚡ Modèle Infogérance</option><option value="PEM Promisec">⚡ Modèle PEM Promisec</option><option value="Multi-offres">⚡ Modèle Multi-offres</option></select><div style="font-size:11px;color:var(--muted);margin-top:3px">Un modèle ⚡ recharge l'objet et le texte ci-dessous — tu peux ensuite les retoucher librement avant de programmer.</div></div>
+    <div class="form-group"><label class="form-label">✉️ Mail à envoyer</label><select id="cq-modele" class="form-select" onchange="cqApercu(${id})"><option value="" selected>Mail de la fiche (actuel)</option><option value="Debal Cyber">⚡ Modèle Cyber</option><option value="Infogérance">⚡ Modèle Infogérance</option><option value="PEM Promisec">⚡ Modèle PEM Promisec</option><option value="Multi-offres">⚡ Modèle Multi-offres</option><option value="Relance douce">🔁 Relance douce (R1)</option><option value="Clôture">🔁 Clôture (R2 — dernier mail)</option></select><div style="font-size:11px;color:var(--muted);margin-top:3px">Un modèle ⚡ recharge l'objet et le texte ci-dessous — tu peux ensuite les retoucher librement avant de programmer.</div></div>
     <div class="form-group"><label class="form-label">✉️ Objet du mail</label><input id="cq-objet" class="form-input" style="font-size:12.5px"></div>
     <div class="form-group"><label class="form-label">Texte du mail <span style="color:var(--muted);font-weight:400">— c'est exactement ce qui partira</span></label><textarea id="cq-corps" class="form-input" rows="9" style="font-size:12.5px;line-height:1.5;resize:vertical"></textarea></div>
     <div class="grid-2"><div class="form-group"><label class="form-label">📅 Jour d'envoi</label><input id="cq-date" type="date" class="form-input" value="${ds}"></div>
@@ -3009,6 +3060,16 @@ function campQueueOne(id){
     <div style="font-size:11px;color:var(--muted)">L'automate vérifie chaque minute, de 5h à minuit, 6j/7 (jamais le samedi) : le mail part à l'heure choisie, à la minute près.</div>`,
     [{label:'🕗 Programmer',cls:'btn-primary',fn:`campQueueConfirm(${id})`},{label:'Annuler',cls:'btn-outline',fn:'discardModal()'}]);
   cqApercu(id); // b85 : montrer tout de suite l'objet qui partira
+  cqWarnQueued(id); // b97 : prévenir si un envoi est DÉJÀ en file (vague de la veille) — évite les doublons
+}
+async function cqWarnQueued(id){
+  if(!sbClient)return;
+  try{
+    const {data}=await sbClient.from('camp_queue').select('scheduled_date,scheduled_time,objet').eq('prospect_id',id).eq('statut','queued').order('created_at',{ascending:false}).limit(1);
+    const el=document.getElementById('cq-warn');if(!el||!data||!data.length)return;
+    const r=data[0];
+    el.innerHTML=`<div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px;color:#991b1b"><b>⚠️ Un envoi est DÉJÀ en file pour ce prospect</b> — le ${esc(r.scheduled_date||'')} à ${esc(String(r.scheduled_time||'').slice(0,5))}, objet : « ${esc(String(r.objet||'').slice(0,70))} ». Programmer ici en créerait un deuxième — annule d'abord l'autre (🕗 En file) si besoin.</div>`;
+  }catch(e){}
 }
 async function campQueueConfirm(id){
   const p=prospects.find(x=>x.id===id);if(!p)return;
@@ -5413,7 +5474,7 @@ function escJs(s){return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")
 // ═══ START ══════════════════════════════════════════════════
 async function boot(){
   try{const _fv=document.querySelector('link[rel="icon"]');const _hl=document.getElementById('hdr-logo');if(_fv&&_hl)_hl.src=_fv.href;}catch(e){} // b83 : le logo du header réutilise le PNG du favicon (déduplication, −35 Ko)
-  console.log('%cKIPSAFE CRM — v02/12·b96 (Bloc Visibilite au tableau de bord : site, profil et posts LinkedIn, saisie 30 s, synchro entre postes)','color:#00AEEF;font-weight:bold');
+  console.log('%cKIPSAFE CRM — v02/12·b97 (Textes valides graves + Vigie : 6 controles serveur toutes les 5 min, carte au tableau de bord, verrou automatique sur anomalie critique, alertes et rapport par mail)','color:#00AEEF;font-weight:bold');
   // Authentification Supabase (session persistante, lien de réinitialisation, ou écran de connexion)
   await initPin();
 }
