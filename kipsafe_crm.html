@@ -625,7 +625,7 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
 
 <div id="app" style="display:none;flex-direction:column;height:100vh;height:100dvh">
   <header>
-    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v30/11·b95</span></div>
+    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v02/12·b96</span></div>
     <div class="h-right"><span id="sync-indic" style="font-size:11px;opacity:.75;margin-right:4px" title="Dernière synchronisation avec le serveur"></span><button id="notif-bell" onclick="openNotifPanel()" title="Notifications" style="position:relative;background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔔<span id="notif-badge" style="display:none;position:absolute;top:-5px;right:-6px;background:#ef4444;color:#fff;font-size:9px;font-weight:700;min-width:14px;height:14px;line-height:14px;border-radius:99px;text-align:center;padding:0 2px"></span></button><select id="header-viewas" style="display:none;font-size:11px;padding:3px 6px;border-radius:6px;border:none;margin-right:8px" onchange="setMemberFilter(this.value)"></select><span id="header-user" style="font-size:12px;color:#fff;margin-right:8px"></span><button id="admin-mode-btn" onclick="toggleAdminMode()" style="display:none;font-size:10px;padding:3px 8px;border:none;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;cursor:pointer;margin-right:6px;font-weight:700">🔑</button><span id="sync-pill" class="sync-pill" style="background:#fef9c3;color:#92400e">⏳ Sync...</span>&nbsp;<span id="lock-timer" style="font-size:10px;color:rgba(255,255,255,.6);margin-right:6px"></span><span class="h-date" id="header-date"></span><span class="undo-wrap"><button id="undo-btn" class="undo-btn" onclick="undoLast()">↩️ Annuler<span id="undo-count" class="undo-count" style="display:none"></span></button><button id="undo-more" class="undo-more" onclick="undoTogglePanel()" title="Historique / points de restauration">▾</button></span><button class="lock-btn" onclick="lockApp()">🔓 Verrouiller</button></div>
     <div id="undo-panel" class="undo-panel"><div class="undo-head"><span>↩️ Points de restauration</span><button class="undo-close" onclick="undoClosePanel()" aria-label="Fermer">×</button></div><div class="undo-hint">Clique une action pour revenir à cet état. Sans risque : rien n'est réellement perdu.</div><div id="undo-list" class="undo-listbox"></div></div>
   </header>
@@ -667,6 +667,10 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
           <div class="card" id="hot-top-card" style="display:none;margin-bottom:16px;border-left:3px solid #c2410c">
             <div id="hot-top-head"></div>
             <div id="hot-top"></div>
+          </div>
+          <div class="card" id="visi-card" style="margin-bottom:16px">
+            <div style="display:flex;align-items:center;gap:8px"><div class="section-title" style="margin:0">📈 Visibilité</div><span id="visi-maj" style="margin-left:auto;font-size:11px;color:var(--muted)"></span><button class="btn btn-xs btn-outline" onclick="openVisibilite()" title="Mettre à jour les chiffres (30 s)">✏️</button></div>
+            <div id="visi-body" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"></div>
           </div>
           <div class="section-title">🎯 Pipeline en cours</div>
           <div id="pipeline-summary"></div>
@@ -1149,7 +1153,7 @@ function isSuperAdminMode(){return isSuperAdmin()&&adminMode;} // b81 : = super 
 function canDeleteProspectUI(p){if(isDirection())return adminMode;return canEditProspect(p);} // b81 : la direction doit activer la clé pour voir/utiliser 🗑️
 function roleLabel(r){return ({admin:'👑 Super admin',co_admin:'⭐ Admin',resp_pole:'🧭 Resp. pôle',collab:'Commercial'})[r]||r;}
 function newProspectId(){return Date.now()*1000+Math.floor(Math.random()*1000);}
-const BUILD_NUM=95; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
+const BUILD_NUM=96; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
 function checkMinBuild(){try{
   const mb=Number(load('min_build',0)||0);
   if(mb<=BUILD_NUM||document.getElementById('upd-overlay'))return;
@@ -1808,6 +1812,7 @@ async function initSupabase(){
           case 'availabilities':availabilities=load('availabilities',[]);if(document.getElementById('panel-dispos')?.classList.contains('active'))renderDispos();break;
           case 'presence':presence=load('presence',{});if(chatOpen)chatRender();break;
           case 'min_build':checkMinBuild();break;
+          case 'stats_visibilite':renderVisibilite();break;
         }
         
       })
@@ -1882,7 +1887,7 @@ function renderSecretBanner(){
   const html=`<div id="secret-exp-banner" style="background:${urgent?'#fef2f2':'#fff8e1'};border:1px solid ${urgent?'#fecaca':'#ffe082'};border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px"><strong>${j<=0?'⛔ Secret d&apos;envoi Microsoft EXPIRÉ depuis le 07/03/2027':'⚠️ Le secret d&apos;envoi Microsoft expire le 07/03/2027'+(j>0?' — dans '+j+' jour(s)':'')}</strong> — sans renouvellement, plus aucun mail de prospection ne partira. À faire : Entra → « KIPSAFE CRM Mailer » → Certificats &amp; secrets → nouveau secret → remplacer GRAPH_CLIENT_SECRET dans Supabase (ou demander à Claude de guider la rotation).</div>`;
   if(b)b.outerHTML=html;else panel.insertAdjacentHTML('afterbegin',html);
 }
-function renderDashboard(){renderSecretBanner();renderSoirBanner();renderRemindersBanner();renderRelanceBanner();renderObjReviewBanner();renderRetentionBanner();renderKPIs();renderHotTop();renderScheduleToday();renderPipelineSummary();renderPlanTodayAction();renderQuickTasks();}
+function renderDashboard(){renderSecretBanner();renderSoirBanner();renderRemindersBanner();renderRelanceBanner();renderObjReviewBanner();renderRetentionBanner();renderKPIs();renderHotTop();renderVisibilite();renderScheduleToday();renderPipelineSummary();renderPlanTodayAction();renderQuickTasks();}
 
 // ═══ CONSERVATION RGPD DES PROSPECTS (6 mois) ═══════════════════
 const RETENTION_MONTHS=6;
@@ -2724,6 +2729,31 @@ function setCallPrio(id,v){
   toast(nv==='x'?'✖ Retiré de la liste À appeler':nv?('📞 '+(p.societe||p.nom)+' → '+prioLabel(nv)):'Priorité retirée');
 }
 function telLink(p){const t=String(p.tel||'').trim();if(!t)return '';const n=t.replace(/[^+\d]/g,'');return n.length>=6?`<a href="tel:${n}" onclick="event.stopPropagation()" style="white-space:nowrap;font-weight:600">📞 ${esc(t)}</a>`:esc(t);}
+// ── b96 : bloc 📈 Visibilité (site + LinkedIn) — saisie 30 s, prêt pour l'automatisation Cloudflare ──
+function renderVisibilite(){
+  const el=document.getElementById('visi-body');if(!el)return;
+  const v=load('stats_visibilite',null);
+  const T=(ic,lab,val,unit)=>`<div style="flex:1;min-width:92px;background:var(--light);border-radius:10px;padding:8px 10px;text-align:center"><div style="font-size:18px;font-weight:800">${(val==null||val==='')?'—':esc(String(val))}</div><div style="font-size:10.5px;color:var(--muted)">${ic} ${lab}${unit?' <span style="opacity:.7">('+unit+')</span>':''}</div></div>`;
+  el.innerHTML=T('🌐','Site',v&&v.site7,'7 j')+T('👤','Profil LinkedIn',v&&v.li_profil,'90 j')+T('📣','Posts LinkedIn',v&&v.li_posts,'7 j');
+  const m=document.getElementById('visi-maj');if(m)m.textContent=(v&&v.maj)?('relevé du '+v.maj):'aucun relevé — ✏️ pour saisir';
+}
+function openVisibilite(){
+  if(!isDirection()){toast('Réservé à la direction');return;}
+  const v=load('stats_visibilite',{})||{};
+  openModal('📈 Mettre à jour la visibilité',`
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">30 secondes : LinkedIn → ton profil → « Vues du profil » et statistiques des posts ; site : Cloudflare → Analytics.</div>
+    <div class="form-group"><label class="form-label">🌐 Visites du site (7 derniers jours)</label><input id="vi-site" class="form-input" type="number" inputmode="numeric" value="${v.site7!=null?v.site7:''}"></div>
+    <div class="form-group"><label class="form-label">👤 Vues du profil LinkedIn (90 jours)</label><input id="vi-prof" class="form-input" type="number" inputmode="numeric" value="${v.li_profil!=null?v.li_profil:''}"></div>
+    <div class="form-group"><label class="form-label">📣 Impressions des posts LinkedIn (7 jours)</label><input id="vi-post" class="form-input" type="number" inputmode="numeric" value="${v.li_posts!=null?v.li_posts:''}"></div>
+  `,[{label:'Enregistrer',cls:'btn-primary',fn:'saveVisibilite()'},{label:'Annuler',cls:'btn-outline',fn:'discardModal()'}]);
+}
+function saveVisibilite(){
+  const g=id=>{const x=document.getElementById(id);const n=(x&&x.value!=='')?parseInt(x.value,10):null;return Number.isFinite(n)?n:null;};
+  const old=load('stats_visibilite',{})||{};
+  const n=new Date();const maj=String(n.getDate()).padStart(2,'0')+'/'+String(n.getMonth()+1).padStart(2,'0')+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  const v={maj,site7:g('vi-site'),li_profil:g('vi-prof'),li_posts:g('vi-post'),hist:((old.hist||[]).concat([{d:maj,site7:g('vi-site'),li_profil:g('vi-prof'),li_posts:g('vi-post')}])).slice(-40)};
+  save('stats_visibilite',v);closeModal();renderVisibilite();toast('📈 Visibilité mise à jour');
+}
 function toggleHotFold(){try{localStorage.setItem('kipsafe_hotfold',localStorage.getItem('kipsafe_hotfold')==='0'?'1':'0');}catch(e){}renderHotTop();} // b90 : bloc repliable pour parcourir la page d'un coup d'œil
 function renderHotTop(){
   const el=document.getElementById('hot-top');const card=document.getElementById('hot-top-card');if(!el||!card)return;
@@ -5383,7 +5413,7 @@ function escJs(s){return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")
 // ═══ START ══════════════════════════════════════════════════
 async function boot(){
   try{const _fv=document.querySelector('link[rel="icon"]');const _hl=document.getElementById('hdr-logo');if(_fv&&_hl)_hl.src=_fv.href;}catch(e){} // b83 : le logo du header réutilise le PNG du favicon (déduplication, −35 Ko)
-  console.log('%cKIPSAFE CRM — v30/11·b95 (Relances suivies : la fenetre Programmer rappelle les envois precedents et la reaction du prospect)','color:#00AEEF;font-weight:bold');
+  console.log('%cKIPSAFE CRM — v02/12·b96 (Bloc Visibilite au tableau de bord : site, profil et posts LinkedIn, saisie 30 s, synchro entre postes)','color:#00AEEF;font-weight:bold');
   // Authentification Supabase (session persistante, lien de réinitialisation, ou écran de connexion)
   await initPin();
 }
