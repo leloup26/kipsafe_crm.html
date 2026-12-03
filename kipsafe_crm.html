@@ -625,7 +625,7 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
 
 <div id="app" style="display:none;flex-direction:column;height:100vh;height:100dvh">
   <header>
-    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v02/12·b97</span></div>
+    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v03/12·b98</span></div>
     <div class="h-right"><span id="sync-indic" style="font-size:11px;opacity:.75;margin-right:4px" title="Dernière synchronisation avec le serveur"></span><button id="notif-bell" onclick="openNotifPanel()" title="Notifications" style="position:relative;background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔔<span id="notif-badge" style="display:none;position:absolute;top:-5px;right:-6px;background:#ef4444;color:#fff;font-size:9px;font-weight:700;min-width:14px;height:14px;line-height:14px;border-radius:99px;text-align:center;padding:0 2px"></span></button><select id="header-viewas" style="display:none;font-size:11px;padding:3px 6px;border-radius:6px;border:none;margin-right:8px" onchange="setMemberFilter(this.value)"></select><span id="header-user" style="font-size:12px;color:#fff;margin-right:8px"></span><button id="admin-mode-btn" onclick="toggleAdminMode()" style="display:none;font-size:10px;padding:3px 8px;border:none;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;cursor:pointer;margin-right:6px;font-weight:700">🔑</button><span id="sync-pill" class="sync-pill" style="background:#fef9c3;color:#92400e">⏳ Sync...</span>&nbsp;<span id="lock-timer" style="font-size:10px;color:rgba(255,255,255,.6);margin-right:6px"></span><span class="h-date" id="header-date"></span><span class="undo-wrap"><button id="undo-btn" class="undo-btn" onclick="undoLast()">↩️ Annuler<span id="undo-count" class="undo-count" style="display:none"></span></button><button id="undo-more" class="undo-more" onclick="undoTogglePanel()" title="Historique / points de restauration">▾</button></span><button class="lock-btn" onclick="lockApp()">🔓 Verrouiller</button></div>
     <div id="undo-panel" class="undo-panel"><div class="undo-head"><span>↩️ Points de restauration</span><button class="undo-close" onclick="undoClosePanel()" aria-label="Fermer">×</button></div><div class="undo-hint">Clique une action pour revenir à cet état. Sans risque : rien n'est réellement perdu.</div><div id="undo-list" class="undo-listbox"></div></div>
   </header>
@@ -1157,7 +1157,7 @@ function isSuperAdminMode(){return isSuperAdmin()&&adminMode;} // b81 : = super 
 function canDeleteProspectUI(p){if(isDirection())return adminMode;return canEditProspect(p);} // b81 : la direction doit activer la clé pour voir/utiliser 🗑️
 function roleLabel(r){return ({admin:'👑 Super admin',co_admin:'⭐ Admin',resp_pole:'🧭 Resp. pôle',collab:'Commercial'})[r]||r;}
 function newProspectId(){return Date.now()*1000+Math.floor(Math.random()*1000);}
-const BUILD_NUM=97; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
+const BUILD_NUM=98; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
 function checkMinBuild(){try{
   const mb=Number(load('min_build',0)||0);
   if(mb<=BUILD_NUM||document.getElementById('upd-overlay'))return;
@@ -2885,7 +2885,8 @@ function campModele(cle,soc,prenom,ds){
     'Infogérance':{objet:"Qui s'occupe de votre informatique quand elle tombe en panne ?",corps:COMMUN},
     'Multi-offres':{objet:"Votre informatique tient-elle sans personne pour la surveiller ?",corps:COMMUN},
     'Relance douce':{objet:'',corps:"Bonjour,\n\nJe me permets de revenir vers vous : mon message est peut-être passé entre deux urgences.\n\nSi le sujet mérite 10 minutes chez vous, je peux vous proposer "+jd+", à l'heure qui vous arrange.\n\nEt si ce n'est pas le bon moment, un simple « pas maintenant » me suffit — je ne relancerai pas davantage.\n\nBien cordialement,"},
-    'Clôture':{objet:'',corps:"Bonjour,\n\nSans retour de votre part, je range le dossier — je ne veux pas encombrer votre boîte.\n\nSi le sujet revient sur la table (un contrôle, un doute, un incident), un mot et je le rouvre : les 10 minutes tiennent toujours.\n\nBonne continuation,"}
+    'Clôture':{objet:'',corps:"Bonjour,\n\nSans retour de votre part, je range le dossier — je ne veux pas encombrer votre boîte.\n\nSi le sujet revient sur la table (un contrôle, un doute, un incident), un mot et je le rouvre : les 10 minutes tiennent toujours.\n\nBonne continuation,"},
+    'Respect décision':{objet:'',corps:"Bonjour,\n\nNous respectons votre décision : nous ne vous relancerons plus.\n\nN'hésitez pas à revenir vers nous si besoin.\n\nBonne journée,"}
   };
   return M[cle]||M['Multi-offres'];
 }
@@ -2950,6 +2951,9 @@ function cqApercu(id){ // b92 : charge l'objet + le texte COMPLET dans des champ
   const o=document.getElementById('cq-objet'),c=document.getElementById('cq-corps');if(!o||!c)return;
   if(m){const _t=campModele(m,p.societe,prospectPrenom(p),document.getElementById('cq-date')?.value);o.value=_t.objet?_t.objet:('Re: '+(p.mail_objet||'notre échange'));c.value=_t.corps||'';}
   else{o.value=p.mail_objet||'';c.value=p.mail_corps||'';}
+  // b98 : la case plaquette suit le modèle — « Respect de la décision » = jamais de bouton plaquette
+  const _pl=document.getElementById('cq-plaq'),_dk=document.getElementById('cq-docs');
+  if(_pl&&m){_pl.checked=(m!=='Respect décision');if(_dk)_dk.style.display=_pl.checked?'flex':'none';}
 }
 async function campProgInfo(id){
   if(!sbClient)return;
@@ -3044,7 +3048,7 @@ function campQueueOne(id){
     <p style="font-size:13px;margin-bottom:10px;background:#eef6ff;border:1px solid #cfe3ff;border-radius:8px;padding:8px 10px">📨 Mail à <strong>${esc(dest)}</strong> — il partira de la boîte de <strong style="color:var(--accent)">${sender==='florian'?'Florian':sender==='hugues'?'Hugues':'Samuel'}</strong> (le détenteur de la fiche).</p>
     <div id="cq-warn"></div>
     ${(function(){const _past=(Array.isArray(p.historique)?p.historique:[]).filter(e=>e&&(e.type==='📤'||e.type==='🕗')).slice(0,3);if(!_past.length)return '';return `<div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:11.5px;line-height:1.5"><b>📜 Déjà envoyé à ce prospect :</b><br>${_past.map(e=>esc(String(e.d||'')+' — '+String(e.texte||'').slice(0,95))).join('<br>')}${(p.camp_open||((p.camp_clicks||0)>0&&!p.camp_click_robot)||p.camp_secs)?`<br><span style="color:#7c3aed;font-weight:700">Sa réaction : ${p.camp_open?'📬×'+p.camp_open:''}${(p.camp_clicks&&!p.camp_click_robot)?' · 🖱×'+p.camp_clicks:''}${(p.camp_secs||0)>=20?' · ⏱ '+(p.camp_secs>=60?Math.round(p.camp_secs/60)+' min':p.camp_secs+' s')+' sur les plaquettes':''}</span>`:''} — de quoi écrire une relance qui fait suite.</div>`;})()}
-    <div class="form-group"><label class="form-label">✉️ Mail à envoyer</label><select id="cq-modele" class="form-select" onchange="cqApercu(${id})"><option value="" selected>Mail de la fiche (actuel)</option><option value="Debal Cyber">⚡ Modèle Cyber</option><option value="Infogérance">⚡ Modèle Infogérance</option><option value="PEM Promisec">⚡ Modèle PEM Promisec</option><option value="Multi-offres">⚡ Modèle Multi-offres</option><option value="Relance douce">🔁 Relance douce (R1)</option><option value="Clôture">🔁 Clôture (R2 — dernier mail)</option></select><div style="font-size:11px;color:var(--muted);margin-top:3px">Un modèle ⚡ recharge l'objet et le texte ci-dessous — tu peux ensuite les retoucher librement avant de programmer.</div></div>
+    <div class="form-group"><label class="form-label">✉️ Mail à envoyer</label><select id="cq-modele" class="form-select" onchange="cqApercu(${id})"><option value="" selected>Mail de la fiche (actuel)</option><option value="Debal Cyber">⚡ Modèle Cyber</option><option value="Infogérance">⚡ Modèle Infogérance</option><option value="PEM Promisec">⚡ Modèle PEM Promisec</option><option value="Multi-offres">⚡ Modèle Multi-offres</option><option value="Relance douce">🔁 Relance douce (R1)</option><option value="Clôture">🔁 Clôture (R2 — dernier mail)</option><option value="Respect décision">🤝 Respect de la décision (il a dit non)</option></select><div style="font-size:11px;color:var(--muted);margin-top:3px">Un modèle ⚡ recharge l'objet et le texte ci-dessous — tu peux ensuite les retoucher librement avant de programmer.</div></div>
     <div class="form-group"><label class="form-label">✉️ Objet du mail</label><input id="cq-objet" class="form-input" style="font-size:12.5px"></div>
     <div class="form-group"><label class="form-label">Texte du mail <span style="color:var(--muted);font-weight:400">— c'est exactement ce qui partira</span></label><textarea id="cq-corps" class="form-input" rows="9" style="font-size:12.5px;line-height:1.5;resize:vertical"></textarea></div>
     <div class="grid-2"><div class="form-group"><label class="form-label">📅 Jour d'envoi</label><input id="cq-date" type="date" class="form-input" value="${ds}"></div>
@@ -5474,7 +5478,7 @@ function escJs(s){return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")
 // ═══ START ══════════════════════════════════════════════════
 async function boot(){
   try{const _fv=document.querySelector('link[rel="icon"]');const _hl=document.getElementById('hdr-logo');if(_fv&&_hl)_hl.src=_fv.href;}catch(e){} // b83 : le logo du header réutilise le PNG du favicon (déduplication, −35 Ko)
-  console.log('%cKIPSAFE CRM — v02/12·b97 (Textes valides graves + Vigie : 6 controles serveur toutes les 5 min, carte au tableau de bord, verrou automatique sur anomalie critique, alertes et rapport par mail)','color:#00AEEF;font-weight:bold');
+  console.log('%cKIPSAFE CRM — v03/12·b98 (Modele Respect de la decision : reponse courtoise aux refus, objet Re:, sans bouton plaquette)','color:#00AEEF;font-weight:bold');
   // Authentification Supabase (session persistante, lien de réinitialisation, ou écran de connexion)
   await initPin();
 }
