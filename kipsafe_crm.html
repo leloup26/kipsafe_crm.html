@@ -681,7 +681,7 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
 
 <div id="app" style="display:none;flex-direction:column;height:100vh;height:100dvh">
   <header>
-    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v22/12·b108</span></div>
+    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v22/12·b109</span></div>
     <div class="h-right"><span id="sync-indic" style="font-size:11px;opacity:.75;margin-right:4px" title="Dernière synchronisation avec le serveur"></span><button id="refresh-btn" onclick="location.replace(location.pathname+'?v='+Date.now())" title="Recharger l'application — va chercher la dernière version et les données fraîches" style="background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔄</button><button id="notif-bell" onclick="openNotifPanel()" title="Notifications" style="position:relative;background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔔<span id="notif-badge" style="display:none;position:absolute;top:-5px;right:-6px;background:#ef4444;color:#fff;font-size:9px;font-weight:700;min-width:14px;height:14px;line-height:14px;border-radius:99px;text-align:center;padding:0 2px"></span></button><select id="header-viewas" style="display:none;font-size:11px;padding:3px 6px;border-radius:6px;border:none;margin-right:8px" onchange="setMemberFilter(this.value)"></select><span id="header-user" style="font-size:12px;color:#fff;margin-right:8px"></span><button id="admin-mode-btn" onclick="toggleAdminMode()" style="display:none;font-size:10px;padding:3px 8px;border:none;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;cursor:pointer;margin-right:6px;font-weight:700">🔑</button><span id="sync-pill" class="sync-pill" style="background:#fef9c3;color:#92400e">⏳ Sync...</span>&nbsp;<span id="lock-timer" style="font-size:10px;color:rgba(255,255,255,.6);margin-right:6px"></span><span class="h-date" id="header-date"></span><span class="undo-wrap"><button id="undo-btn" class="undo-btn" onclick="undoLast()">↩️ Annuler<span id="undo-count" class="undo-count" style="display:none"></span></button><button id="undo-more" class="undo-more" onclick="undoTogglePanel()" title="Historique / points de restauration">▾</button></span><button class="lock-btn" onclick="lockApp()">🔓 Verrouiller</button></div>
     <div id="undo-panel" class="undo-panel"><div class="undo-head"><span>↩️ Points de restauration</span><button class="undo-close" onclick="undoClosePanel()" aria-label="Fermer">×</button></div><div class="undo-hint">Clique une action pour revenir à cet état. Sans risque : rien n'est réellement perdu.</div><div id="undo-list" class="undo-listbox"></div></div>
   </header>
@@ -1370,7 +1370,7 @@ function isSuperAdminMode(){return isSuperAdmin()&&adminMode;} // b81 : = super 
 function canDeleteProspectUI(p){if(isDirection())return adminMode;return canEditProspect(p);} // b81 : la direction doit activer la clé pour voir/utiliser 🗑️
 function roleLabel(r){return ({admin:'👑 Super admin',co_admin:'⭐ Admin',resp_pole:'🧭 Resp. pôle',collab:'Commercial'})[r]||r;}
 function newProspectId(){return Date.now()*1000+Math.floor(Math.random()*1000);}
-const BUILD_NUM=108; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
+const BUILD_NUM=109; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
 function checkMinBuild(){try{
   const mb=Number(load('min_build',0)||0);
   if(mb<=BUILD_NUM||document.getElementById('upd-overlay'))return;
@@ -2244,7 +2244,9 @@ function appelCardHtml(f,p,st,A,sfx){
   body+='<details class="ap-det"><summary>Déballé commercial</summary><div class="ap-script">'
     +pitch.map(x=>'<p>'+x+'</p>').join('')+'</div></details>';
   let btns='';
-  if(pid&&canEditProspect(p)){
+  if(pid&&canEditProspect(p)&&!st.oui&&ST_HORS_APPEL.indexOf(p&&p.statut)>=0){
+    btns='<div class="ap-apres">✅ Dossier déjà réglé : <b>'+esc(p.statut)+'</b> — plus rien à faire ici (clique le nom pour rouvrir la fiche).</div>';/* b109 : clôturé/signé/en discussion entre-temps → la carte du soir ne réclame plus d'appel */
+  }else if(pid&&canEditProspect(p)){
     btns='<div class="ap-apres">'+(st.oui?'✔ Statué aujourd\'hui : <b>'+esc(st.lbl)+'</b> — tu peux corriger ci-dessous.':'Raccroché ? → le statut MAINTENANT, en 1 clic :')+'</div>'
       +'<div class="ap-actions">'
       +'<button class="btn btn-sm ap-btn ap-btn-rep" onclick="appelIssue('+pid+',\'pasrep\')">📵 Pas de réponse → à rappeler</button>'
@@ -3176,7 +3178,8 @@ function ficheTest(p){ // b97 : les fiches internes/de test ne polluent jamais l
   if(/@kipsafe\.fr$|@lamaisondekelm\.org$/.test(em)||em==='galinsamuel@gmail.com')return true;
   return /\btest\b/i.test(String((p&&p.societe)||'')+' '+String((p&&p.nom)||''));
 }
-function dansListeAppel(p){if(ficheTest(p)||rappelFutur(p))return false;/* b106 : une fiche qui dort (recontact daté) n'est pas à appeler */return p.call_prio!=='x'&&(prospectHeat(p)>0||p.call_prio==='u'||p.call_prio==='m'||p.call_prio==='f');}
+const ST_HORS_APPEL=['En discussion','RDV','Signé','Clôturé'];/* b109 : contact établi ou dossier fermé — ces fiches ne vivent QUE dans leur case de statut */
+function dansListeAppel(p){if(ficheTest(p)||rappelFutur(p))return false;/* b106 : une fiche qui dort (recontact daté) n'est pas à appeler */if(ST_HORS_APPEL.indexOf(p.statut)>=0)return false;/* b109 : les 🔥 suivent le statut RÉEL — Clôturé (pas intéressé), Signé, En discussion, RDV sortent des flammes tout seuls dès que le statut bouge, plus besoin du ✖ à la main */return p.call_prio!=='x'&&(prospectHeat(p)>0||p.call_prio==='u'||p.call_prio==='m'||p.call_prio==='f');}
 function prioButtons(p){const v=p.call_prio||'';const B=(k,lb,tt)=>`<button class="btn btn-xs ${v===k?'btn-primary':'btn-outline'}" style="padding:2px 7px" title="${tt}" onclick="event.stopPropagation();setCallPrio(${p.id},'${k}')">${lb}</button>`;return `<span style="display:inline-flex;gap:4px">${B('u','🔴','À appeler en URGENCE (remonte tout en haut)')}${B('m','🟠','Priorité moyenne')}${B('f','⚪','Priorité faible (descend en bas de liste)')}${B('x','✖','Retirer de la liste À appeler')}</span>`;}
 function setCallPrio(id,v){
   const p=prospects.find(x=>x.id===id);if(!p)return;
@@ -5968,7 +5971,7 @@ function escJs(s){return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")
 // ═══ START ══════════════════════════════════════════════════
 async function boot(){
   try{const _fv=document.querySelector('link[rel="icon"]');const _hl=document.getElementById('hdr-logo');if(_fv&&_hl)_hl.src=_fv.href;}catch(e){} // b83 : le logo du header réutilise le PNG du favicon (déduplication, −35 Ko)
-  console.log('%cKIPSAFE CRM — v22/12·b108 (Derniers mails envoyes : bouton dans la barre Prospects, 20 derniers envois campagne et manuels, clic vers la fiche)','color:#00AEEF;font-weight:bold');
+  console.log('%cKIPSAFE CRM — v22/12·b109 (Les flammes suivent le statut reel : Cloture, Signe, En discussion, RDV sortent des listes d appel tout seuls)','color:#00AEEF;font-weight:bold');
   // Authentification Supabase (session persistante, lien de réinitialisation, ou écran de connexion)
   await initPin();
 }
