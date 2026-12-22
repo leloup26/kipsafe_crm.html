@@ -681,7 +681,7 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
 
 <div id="app" style="display:none;flex-direction:column;height:100vh;height:100dvh">
   <header>
-    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v21/12·b104</span></div>
+    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v21/12·b105</span></div>
     <div class="h-right"><span id="sync-indic" style="font-size:11px;opacity:.75;margin-right:4px" title="Dernière synchronisation avec le serveur"></span><button id="refresh-btn" onclick="location.replace(location.pathname+'?v='+Date.now())" title="Recharger l'application — va chercher la dernière version et les données fraîches" style="background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔄</button><button id="notif-bell" onclick="openNotifPanel()" title="Notifications" style="position:relative;background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔔<span id="notif-badge" style="display:none;position:absolute;top:-5px;right:-6px;background:#ef4444;color:#fff;font-size:9px;font-weight:700;min-width:14px;height:14px;line-height:14px;border-radius:99px;text-align:center;padding:0 2px"></span></button><select id="header-viewas" style="display:none;font-size:11px;padding:3px 6px;border-radius:6px;border:none;margin-right:8px" onchange="setMemberFilter(this.value)"></select><span id="header-user" style="font-size:12px;color:#fff;margin-right:8px"></span><button id="admin-mode-btn" onclick="toggleAdminMode()" style="display:none;font-size:10px;padding:3px 8px;border:none;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;cursor:pointer;margin-right:6px;font-weight:700">🔑</button><span id="sync-pill" class="sync-pill" style="background:#fef9c3;color:#92400e">⏳ Sync...</span>&nbsp;<span id="lock-timer" style="font-size:10px;color:rgba(255,255,255,.6);margin-right:6px"></span><span class="h-date" id="header-date"></span><span class="undo-wrap"><button id="undo-btn" class="undo-btn" onclick="undoLast()">↩️ Annuler<span id="undo-count" class="undo-count" style="display:none"></span></button><button id="undo-more" class="undo-more" onclick="undoTogglePanel()" title="Historique / points de restauration">▾</button></span><button class="lock-btn" onclick="lockApp()">🔓 Verrouiller</button></div>
     <div id="undo-panel" class="undo-panel"><div class="undo-head"><span>↩️ Points de restauration</span><button class="undo-close" onclick="undoClosePanel()" aria-label="Fermer">×</button></div><div class="undo-hint">Clique une action pour revenir à cet état. Sans risque : rien n'est réellement perdu.</div><div id="undo-list" class="undo-listbox"></div></div>
   </header>
@@ -690,7 +690,6 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
     <button class="tab-btn" data-tab="planning" onclick="showTab('planning')">🎯 Objectifs</button>
     <button class="tab-btn" data-tab="calendrier" onclick="showTab('calendrier')">📆 Planning</button>
     <button class="tab-btn" data-tab="prospects" onclick="showTab('prospects')">👥 Prospects</button>
-    <button class="tab-btn" data-tab="appels" onclick="showTab('appels')">📞 Appels</button>
     <button class="tab-btn tab-extra" data-tab="debrief" onclick="showTab('debrief')">📝 Débrief</button>
     <button class="tab-btn tab-extra" data-tab="documents" onclick="showTab('documents')">📁 Documents</button>
     <div class="more-menu">
@@ -743,6 +742,10 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
 
     <!-- PROSPECTS -->
     <div id="panel-prospects" class="panel">
+      <div id="prospects-subtabs" style="display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap">
+        <button id="sub-fiches" class="btn btn-sm btn-primary" onclick="setProspectsSub('fiches')">👥 Fiches</button>
+        <button id="sub-appels" class="btn btn-sm btn-outline" onclick="setProspectsSub('appels')">📞 Appels du jour<span id="sub-appels-n" style="margin-left:5px;font-weight:800"></span></button>
+      </div>
       <div class="toolbar">
         <input type="text" class="search-box" id="search-prospect" placeholder="🔍 Nom, société, email, téléphone..." oninput="searchDebounce()">
         <select class="form-select" style="width:170px" id="filter-cat" onchange="renderProspects()">
@@ -784,14 +787,11 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
         <button class="btn btn-outline" onclick="campDiag()" title="Qui est en file, qui est parti, quelles erreurs">🩺 Diagnostic</button><button class="btn btn-outline" onclick="campRunNow()" title="Déclenche immédiatement l'envoi des mails en file (admin — sinon le cron envoie chaque matin ouvré à 8h30)">▶️ Envoyer la file</button></span>
       </div>
       <div id="status-bar" class="status-bar"></div>
+      <div id="appels-content" style="display:none"></div>
       <div id="prospects-container"></div>
     </div>
 
     <!-- OBJECTIFS (Année → Mois → Semaine) -->
-    <div id="panel-appels" class="panel">
-      <div id="appels-content"></div>
-    </div>
-
     <div id="panel-planning" class="panel">
       <div id="obj-overview"></div>
       <div class="lvl-tabs">
@@ -1056,9 +1056,10 @@ async function campByeSend(id){ // b103 : mail de courtoisie automatique à la c
     const ds=localDate(t),ts=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
     const mod=campModele('Courtoisie',p.societe||'',prospectPrenom(p),ds);
     const objet='Re: '+(p.mail_objet||'notre échange');
-    const {error}=await sbClient.from('camp_queue').insert({prospect_id:p.id,societe:p.societe||'',dest,objet,corps:mod.corps,sender:campSenderOf(p),scheduled_date:ds,scheduled_time:ts,created_by:(currentUser?currentUser.id:''),no_link:true,docs:'',no_sig:false});
-    if(error){toast('⚠️ Mail de courtoisie non programmé : '+error.message);return;}
-    prospectLog(id,'👋','Mail de courtoisie programmé à '+ts+' — « pas réussi à vous joindre » (annulable dans 🕗 En file)');
+    const _r=await sbClient.from('camp_queue').insert({prospect_id:p.id,societe:p.societe||'',dest,objet,corps:mod.corps,sender:campSenderOf(p),scheduled_date:ds,scheduled_time:ts,created_by:(currentUser?currentUser.id:''),no_link:true,docs:'',no_sig:false}).select('id').single(); /* b104 : insertion relue */
+    if(_r.error){toast('⚠️ Mail de courtoisie non programmé : '+_r.error.message);return;}
+    if(!_r.data||!_r.data.id){toast('⚠️ Mail de courtoisie non confirmé par la file — vérifie 🕗 En file');return;}
+    prospectLog(id,'👋','Mail de courtoisie programmé à '+ts+' — « pas réussi à vous joindre » (file n° '+_r.data.id+', annulable dans 🕗 En file)');
     toast('👋 Mail de courtoisie programmé ('+ts+') — annulable 10 min dans 🕗 En file');
     const p2=prospects.find(x=>x.id===id);
     const pr=document.getElementById('fv-process');if(pr&&p2)pr.outerHTML=procFicheHtml(p2);
@@ -1288,7 +1289,7 @@ function isSuperAdminMode(){return isSuperAdmin()&&adminMode;} // b81 : = super 
 function canDeleteProspectUI(p){if(isDirection())return adminMode;return canEditProspect(p);} // b81 : la direction doit activer la clé pour voir/utiliser 🗑️
 function roleLabel(r){return ({admin:'👑 Super admin',co_admin:'⭐ Admin',resp_pole:'🧭 Resp. pôle',collab:'Commercial'})[r]||r;}
 function newProspectId(){return Date.now()*1000+Math.floor(Math.random()*1000);}
-const BUILD_NUM=104; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
+const BUILD_NUM=105; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
 function checkMinBuild(){try{
   const mb=Number(load('min_build',0)||0);
   if(mb<=BUILD_NUM||document.getElementById('upd-overlay'))return;
@@ -1888,7 +1889,7 @@ async function initSupabase(){
       const newMembers=load('members',null); if(newMembers&&newMembers.length){members=newMembers;currentUser=members.find(m=>m.id===currentUser.id)||currentUser;}
       scheduleCustom=load('schedule_custom',[]);scheduleOverrides=load('schedule_overrides',{});scheduleHidden=load('schedule_hidden',[]);scheduleRecurringDone=load('schedule_recurring_done',{});occStatus=load('occ_status',{});
       presence=load('presence',{});
-      appelsDuJour=load('appels_du_jour',appelsDuJour);
+      appelsDuJour=load('appels_du_jour',appelsDuJour);renderAppels(); // b105 : compteur « statués/total » du sous-onglet prêt dès l'arrivée
       const newObj=load('objectives',null); if(newObj) objectives=newObj;
       // Migration : si données anciennes sans niveau hiérarchique → réinitialiser structure
       if(!objectives||!objectives.length||!objectives[0].level){objectives=DEFAULT_OBJECTIVES_DATA.map(o=>({...o}));save('objectives',objectives);}
@@ -1935,7 +1936,7 @@ async function initSupabase(){
         if(_sw){ if(_sw.val===_inc) return; if(Date.now()-_sw.at<8000) return; }
         if(value!==null&&value!==undefined) lsSet('kipsafe_'+key,JSON.stringify(value));
         switch(key){
-          case 'prospects':prospects=load('prospects',[]);_tblCal();renderProspects();renderDashboard();if(document.getElementById('panel-calendrier')?.classList.contains('active'))renderCalendrierTab();if(document.getElementById('panel-appels')?.classList.contains('active'))renderAppels();break;
+          case 'prospects':prospects=load('prospects',[]);_tblCal();renderProspects();renderDashboard();if(document.getElementById('panel-calendrier')?.classList.contains('active'))renderCalendrierTab();break;
           case 'marches':marches=load('marches',[]);renderMarches();break;
           case 'debriefs':debriefs=load('debriefs',[]);if(document.getElementById('panel-debrief')&&document.getElementById('panel-debrief').classList.contains('active'))renderDebrief();break;
           case 'plan_done':planDone=load('plan_done',[]);renderPlanning();renderDashboard();break;
@@ -1949,7 +1950,7 @@ async function initSupabase(){
           case 'presence':presence=load('presence',{});if(chatOpen)chatRender();break;
           case 'min_build':checkMinBuild();break;
           case 'stats_visibilite':renderVisibilite();break;
-          case 'appels_du_jour':appelsDuJour=load('appels_du_jour',null);if(document.getElementById('panel-appels')?.classList.contains('active'))renderAppels();toast('📞 La liste d\'appels vient d\'être mise à jour');break;
+          case 'appels_du_jour':appelsDuJour=load('appels_du_jour',null);renderAppels();toast('📞 La liste d\'appels vient d\'être mise à jour');break;
           case 'vigie':renderVigie();break;
           case 'vigie_lock':checkVigieLock();break;
         }
@@ -1994,8 +1995,9 @@ function setSyncPill(s){
   el.textContent=cfg.t;el.style.background=cfg.bg;el.style.color=cfg.c;
 }
 function updateHeaderDate(){const now=new Date();const days=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];const months=['jan','fév','mars','avr','mai','juin','juil','août','sep','oct','nov','déc'];document.getElementById('header-date').textContent=days[now.getDay()]+' '+now.getDate()+' '+months[now.getMonth()]+' '+now.getFullYear()+' — '+now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
-const MAIN_TABS=['dashboard','planning','calendrier','prospects','appels','dispos','debrief','documents'];
+const MAIN_TABS=['dashboard','planning','calendrier','prospects','dispos','debrief','documents'];
 function showTab(tab){
+  if(tab==='appels'){prospectsSub='appels';tab='prospects';} // b105 : la liste d'appels vit dans l'onglet Prospects — un onglet mémorisé avant b105 atterrit au bon endroit
   if(tab==='settings'&&!isAdmin()){toast('Accès réservé à l\'administrateur');return;}
   try{sessionStorage.setItem('kipsafe_tab',tab);localStorage.setItem('kip_tab',tab);}catch(e){} // b101 : copie hors préfixe kipsafe_ — on revient sur l'onglet où on était, même après 🔄, verrouillage, nouvel onglet ou raccourci Bureau
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
@@ -2007,7 +2009,7 @@ function showTab(tab){
   const moreBtn=document.getElementById('more-btn');
   if(moreBtn) moreBtn.classList.toggle('has-active',!MAIN_TABS.includes(tab));
   closeMoreMenu();
-  if(tab==='dashboard')renderDashboard();if(tab==='planning')renderObjectifDashboard();if(tab==='calendrier')renderCalendrierTab();if(tab==='dispos')renderDispos();if(tab==='debrief')renderDebrief();if(tab==='documents'){loadDocuments();loadDocLinks();}if(tab==='settings'){renderMembers();if(typeof updateAdminBtn==='function')updateAdminBtn();}if(tab==='linkedin')renderLinkedIn();if(tab==='appels')renderAppels();
+  if(tab==='dashboard')renderDashboard();if(tab==='planning')renderObjectifDashboard();if(tab==='calendrier')renderCalendrierTab();if(tab==='dispos')renderDispos();if(tab==='debrief')renderDebrief();if(tab==='documents'){loadDocuments();loadDocLinks();}if(tab==='settings'){renderMembers();if(typeof updateAdminBtn==='function')updateAdminBtn();}if(tab==='linkedin')renderLinkedIn();if(tab==='prospects')renderProspects();
 }
 function toggleMoreMenu(e){e.stopPropagation();document.getElementById('more-dropdown').classList.toggle('open');}
 function closeMoreMenu(){const d=document.getElementById('more-dropdown');if(d)d.classList.remove('open');}
@@ -2022,6 +2024,8 @@ let objStatus=load('obj_status',{});
 // `prospects` (statut vivant) : boutons d'issue en 1 clic → statut + historique + appel_statue.
 // Elle arrive/se met à jour TOUTE SEULE (boot + realtime kipsafe_data) — jamais besoin de relivrer le CRM.
 let appelsDuJour=load('appels_du_jour',null);
+let prospectsSub='fiches'; // b105 : sous-vue de l'onglet Prospects — 'fiches' ou 'appels'
+function setProspectsSub(m){prospectsSub=(m==='appels')?'appels':'fiches';renderProspects();}
 const APPELS_PITCH_DEF={"Debal Cyber": ["Bonjour, Samuel Galin, société Kipsafe. Je vous ai écrit à plusieurs reprises — avant de classer le dossier, une question en direct :", "<b>« Savez-vous ce qu'un attaquant verrait de votre réseau, là, ce matin — depuis l'extérieur ? »</b>", "☞ Laisse-le répondre. Quoi qu'il dise, tu as gagné : il parle.", "C'est exactement ce qu'on mesure : un audit externe, un rapport clair de ce qui est exposé. 10 minutes pour vous montrer la démarche.", "<b>→ Intérêt : « Je vous propose 10 minutes, au créneau qui vous arrange. » puis statut INTÉRESSÉ + note.</b>"], "PEM Promisec": ["Bonjour, Samuel Galin, société Kipsafe. Je vous ai écrit à plusieurs reprises au sujet de la vérification de votre sécurité informatique. Sans retour, je m'apprêtais à classer le dossier — avant ça, je préférais vous poser la question en direct :", "<b>« Aujourd'hui, est-ce que vous sauriez PROUVER que vos antivirus, vos mises à jour et vos outils de sécurité sont réellement actifs sur tous vos postes et serveurs ? »</b>", "☞ Laisse-le répondre. Quoi qu'il dise, tu as gagné : il parle.", "La plupart ne peuvent pas. Nous, on l'affiche en moins de 24 h, sans rien installer sur vos machines, avec un rapport que vous pouvez montrer (assureur, client, contrôle).", "<b>→ Intérêt : « Je vous propose 10 minutes, au créneau qui vous arrange. » puis statut INTÉRESSÉ + note.</b>"], "Multi": ["Bonjour, Samuel Galin, société Kipsafe. Plusieurs courriers sans retour — je m'apprêtais à classer le dossier, mais une question d'abord :", "<b>« Votre informatique, elle tient toute seule ? Si personne ne la surveille pendant les fêtes et qu'un serveur lâche, qui le voit ? »</b>", "☞ Laisse-le répondre. Quoi qu'il dise, tu as gagné : il parle.", "On fait une contre-expertise neutre : ce qui est surveillé, ce qui ne l'est pas, sauvegardes comprises. Rapport clair, 10 minutes pour en parler.", "<b>→ Intérêt : « Je vous propose 10 minutes, au créneau qui vous arrange. » puis statut INTÉRESSÉ + note.</b>"], "Infogérance": ["Bonjour, Samuel Galin, société Kipsafe. Je vous ai écrit à plusieurs reprises — je m'apprêtais à classer le dossier, mais je préférais vous poser la question en direct :", "<b>« Qui s'occupe de votre informatique aujourd'hui — et quand elle tombe en panne, elle est réparée en combien de temps ? »</b>", "☞ Laisse-le répondre. Quoi qu'il dise, tu as gagné : il parle.", "On propose un regard neutre sur votre installation : ce qui est solide, ce qui ne l'est pas, preuves à l'appui. Sans engagement, et on ne remplace personne d'office.", "<b>→ Intérêt : « Je vous propose 10 minutes, au créneau qui vous arrange. » puis statut INTÉRESSÉ + note.</b>"]}; // secours si la liste du jour n'apporte pas ses pitchs (normalement A.pitches les fournit, avec les jours de la semaine à jour)
 function telHrefOf(t){const n=String(t||'').replace(/[^+\d]/g,'');if(!n)return '';if(n[0]==='+')return n;if(n.slice(0,2)==='00')return '+'+n.slice(2);if(n[0]==='0'&&n.length>=9)return '+33'+n.slice(1);return n;}
 function _normSoc(s){return _norm(s).replace(/[^a-z0-9]/g,'');}
@@ -2116,7 +2120,7 @@ function renderAppels(){
   const A=appelsDuJour;
   if(!A||!Array.isArray(A.creneaux)||!A.creneaux.length){
     el.innerHTML='<div class="card" style="text-align:center;padding:44px 20px"><div style="font-size:42px">📞</div><div style="font-weight:800;font-size:16px;margin:8px 0 4px">Pas encore de liste d\'appels</div><div style="font-size:13px;color:var(--muted);max-width:480px;margin:0 auto;line-height:1.5">La liste du jour est préparée chaque soir par la prospection et arrive ici toute seule (clé <b>appels_du_jour</b>). Si elle manque : colle le dernier <b>KIPSAFE_APPELS_DU_JOUR_A_COLLER.sql</b> du Bureau dans Supabase → SQL Editor, puis reviens sur cet onglet.</div></div>';
-    return;
+    const _n0=document.getElementById('sub-appels-n');if(_n0)_n0.textContent='';return;
   }
   const today=localDate();
   let total=0,faits=0,corps='';
@@ -2131,7 +2135,7 @@ function renderAppels(){
     if(c.note)corps+='<div class="ap-blk" style="background:#fff8ec;border-color:#f0dcb4">'+esc(c.note)+'</div>';
     corps+=rows;
   });
-  const pct=total?Math.round(faits/total*100):0;
+  const pct=total?Math.round(faits/total*100):0;const _nb=document.getElementById('sub-appels-n');if(_nb)_nb.textContent=' '+faits+'/'+total;
   let head='<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
     +'<div><div class="card-title" style="font-size:16px;margin-bottom:2px">'+esc(A.titre||('📞 Appels du '+(A.date||'jour')))+'</div>'
     +(A.soustitre?'<div style="font-size:12.5px;color:var(--muted)">'+esc(A.soustitre)+'</div>':'')+'</div>'
@@ -2780,7 +2784,7 @@ function renderStatusBar(base){const bar=document.getElementById('status-bar');i
   h+=`<button class="st${activeStatut==='__proc'?' active':''}" onclick="setStatut('__proc')" title="Le process avant clôture : ${PROC_MAILS} mails + ${PROC_CALLS} appels — ici, toutes les fiches en cours où il en manque" style="${activeStatut==='__proc'?'':'border-color:#d97706;color:#b45309'}">⚠️ Process incomplet <span class="cnt">${procN}</span></button>`;
   STATUTS.forEach(s=>{if(s==='Mail programmé')return;h+=`<button class="st${activeStatut===s?' active':''}" onclick="setStatut('${s}')" title="Les fiches au statut ${s}">${s} <span class="cnt">${cnt[s]||0}</span></button>`;});
   bar.innerHTML=h;}
-function renderProspects(){migrStatuts();const base=getFiltered();const _fk=[document.getElementById('search-prospect')?.value||'',activeStatut,document.getElementById('filter-offre')?.value||'',document.getElementById('filter-source')?.value||'',document.getElementById('filter-cat')?.value||'',document.getElementById('filter-pool')?.value||'',document.getElementById('filter-taille')?.value||'',document.getElementById('filter-secteur')?.value||'',window._memberFilter||''].join('|');if(_fk!==window._listKey){window._listKey=_fk;window._listShow=200;}renderStatusBar(base);if(currentView==='kanban')renderKanban(base);else renderList((function(){const _me=currentUser?currentUser.id:'admin';if(activeStatut==='__mine')return base.filter(p=>prospectHolder(p)===_me);if(activeStatut==='__hot')return base.filter(p=>dansListeAppel(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>callWeight(b)-callWeight(a));if(activeStatut==='__proc')return base.filter(p=>ST_CYCLE.indexOf(p.statut)>=0&&!procState(p).full&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));/* b102 : la liste de travail, du plus ancien au plus récent */if(activeStatut){/* b100 : transparence (b76) aussi sur les filtres par statut ; « Ouvert » trié par relectures, les autres attentes du plus ancien au plus récent (b101) */const l=base.filter(p=>p.statut===activeStatut&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me));if(activeStatut==='Ouvert')l.sort((a,b)=>(b.camp_open||0)-(a.camp_open||0));else if(ST_ATTENTE.indexOf(activeStatut)>=0)l.sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));return l;}return base;})());if(!window._campSyncAt||Date.now()-window._campSyncAt>60000){window._campSyncAt=Date.now();if(typeof campSync==='function')campSync();}}
+function renderProspects(){migrStatuts();const base=getFiltered();const _fk=[document.getElementById('search-prospect')?.value||'',activeStatut,document.getElementById('filter-offre')?.value||'',document.getElementById('filter-source')?.value||'',document.getElementById('filter-cat')?.value||'',document.getElementById('filter-pool')?.value||'',document.getElementById('filter-taille')?.value||'',document.getElementById('filter-secteur')?.value||'',window._memberFilter||''].join('|');if(_fk!==window._listKey){window._listKey=_fk;window._listShow=200;}renderStatusBar(base);const _apM=(prospectsSub==='appels');const _apC=document.getElementById('appels-content');if(_apC)_apC.style.display=_apM?'':'none';const _prC=document.getElementById('prospects-container');if(_prC)_prC.style.display=_apM?'none':'';const _tbC=document.querySelector('#panel-prospects .toolbar');if(_tbC)_tbC.style.display=_apM?'none':'';const _sbC=document.getElementById('status-bar');if(_sbC)_sbC.style.display=_apM?'none':'';const _bf=document.getElementById('sub-fiches');if(_bf)_bf.className='btn btn-sm '+(_apM?'btn-outline':'btn-primary');const _ba=document.getElementById('sub-appels');if(_ba)_ba.className='btn btn-sm '+(_apM?'btn-primary':'btn-outline');if(_apM){renderAppels();}else if(currentView==='kanban')renderKanban(base);else renderList((function(){const _me=currentUser?currentUser.id:'admin';if(activeStatut==='__mine')return base.filter(p=>prospectHolder(p)===_me);if(activeStatut==='__hot')return base.filter(p=>dansListeAppel(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>callWeight(b)-callWeight(a));if(activeStatut==='__proc')return base.filter(p=>ST_CYCLE.indexOf(p.statut)>=0&&!procState(p).full&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));/* b102 : la liste de travail, du plus ancien au plus récent */if(activeStatut){/* b100 : transparence (b76) aussi sur les filtres par statut ; « Ouvert » trié par relectures, les autres attentes du plus ancien au plus récent (b101) */const l=base.filter(p=>p.statut===activeStatut&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me));if(activeStatut==='Ouvert')l.sort((a,b)=>(b.camp_open||0)-(a.camp_open||0));else if(ST_ATTENTE.indexOf(activeStatut)>=0)l.sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));return l;}return base;})());if(!window._campSyncAt||Date.now()-window._campSyncAt>60000){window._campSyncAt=Date.now();if(typeof campSync==='function')campSync();}}
 
 function searchLinks(p){
   const name=encodeURIComponent(p.nom||'');
@@ -3193,11 +3197,12 @@ async function campDemandeValider(id){
   if(!isSuperAdmin()){toast('Réservé au super admin');return;}
   const p=prospects.find(x=>x.id===id);const d=p&&p.camp_demande;if(!d){toast('Aucune demande sur cette fiche');return;}
   try{
-    const {error}=await sbClient.from('camp_queue').insert({prospect_id:p.id,societe:p.societe||'',dest:d.dest,objet:d.objet,corps:d.corps,sender:d.sender,scheduled_date:d.ds,scheduled_time:d.ts,created_by:d.par||'',no_link:d.no_link,docs:d.docs,no_sig:d.no_sig});
-    if(error)throw error;
+    const _r=await sbClient.from('camp_queue').insert({prospect_id:p.id,societe:p.societe||'',dest:d.dest,objet:d.objet,corps:d.corps,sender:d.sender,scheduled_date:d.ds,scheduled_time:d.ts,created_by:d.par||'',no_link:d.no_link,docs:d.docs,no_sig:d.no_sig}).select('id').single(); /* b104 : insertion relue */
+    if(_r.error)throw _r.error;
+    if(!_r.data||!_r.data.id)throw new Error('insertion non confirmée (aucun id relu)');
     const _advP=['À rappeler','En discussion','RDV','Signé','Clôturé'];
     prospects=prospects.map(x=>x.id===id?{...x,camp_demande:null,camp_prog:d.ds+' '+d.ts,statut:(_advP.indexOf(x.statut)<0)?'Mail programmé':x.statut,pris_par:x.pris_par||d.par||'admin',pris_le:x.pris_le||localDate()}:x);save('prospects',prospects); // b104 : la fiche va au demandeur de l'envoi si elle était libre
-    prospectLog(id,'✅','Envoi VALIDÉ — partira le '+d.ds+' à '+d.ts);
+    prospectLog(id,'✅','Envoi VALIDÉ — partira le '+d.ds+' à '+d.ts+' (file n° '+_r.data.id+')');
     renderProspects();renderDashboard();if(document.getElementById('cql-body'))campQueueList();
     toast('✅ Envoi validé — en file pour le '+d.ds+' à '+d.ts);
   }catch(e){logErr('campagne','validation : '+(e&&e.message||e));alert('Validation impossible : '+(e&&e.message||e));}
@@ -3392,11 +3397,21 @@ async function campQueueConfirm(id){
     toast('⏳ Demande transmise — l\'envoi ne partira qu\'après validation de Samuel');
     return;
   }
-  const {error}=await sbClient.from('camp_queue').insert({prospect_id:p.id,societe:p.societe||'',dest,objet:_p2.mail_objet||'(sans objet)',corps:_p2.mail_corps,sender,scheduled_date:ds,scheduled_time:ts,created_by:(currentUser?currentUser.id:''),no_link:noLink,docs:docs,no_sig:noSig});
-  if(error){logErr('campagne','programmation : '+error.message);let _aide='';if(/out of range.*integer/i.test(error.message))_aide='\n\n→ Fiche à numéro long (b77+) : exécuter KIPSAFE_PATCH_BIGINT_A_COLLER.sql (Bureau) dans Supabase, puis reprogrammer.';else if(/scheduled_time/i.test(error.message))_aide='\n\n→ Exécuter CAMPAGNE_PATCH_HEURE.sql dans Supabase.';alert('Erreur file d\'envoi : '+error.message+_aide);return;}
+  let _qid=null; /* b104 : insertion RELUE — l'id de file fait preuve ; le statut n'est posé qu'après. try/catch : une connexion qui lâche ne peut plus échouer en silence (avant, la promesse rejetée n'affichait RIEN). */
+  try{
+    const _r=await sbClient.from('camp_queue').insert({prospect_id:p.id,societe:p.societe||'',dest,objet:_p2.mail_objet||'(sans objet)',corps:_p2.mail_corps,sender,scheduled_date:ds,scheduled_time:ts,created_by:(currentUser?currentUser.id:''),no_link:noLink,docs:docs,no_sig:noSig}).select('id').single();
+    if(_r.error)throw _r.error;
+    _qid=_r.data&&_r.data.id;
+  }catch(error){
+    const _m=(error&&error.message)||String(error);
+    logErr('campagne','programmation : '+_m);
+    let _aide='';if(/out of range.*integer/i.test(_m))_aide='\n\n→ Fiche à numéro long (b77+) : exécuter KIPSAFE_PATCH_BIGINT_A_COLLER.sql (Bureau) dans Supabase, puis reprogrammer.';else if(/scheduled_time/i.test(_m))_aide='\n\n→ Exécuter CAMPAGNE_PATCH_HEURE.sql dans Supabase.';
+    alert('⚠️ ENVOI NON PROGRAMMÉ — '+_m+_aide+'\n\nLa fiche n\'est PAS marquée « Mail programmé » : rien ne partira. Vérifie 🕗 En file avant de reprogrammer.');return;
+  }
+  if(!_qid){logErr('campagne','programmation : insertion non confirmée (aucun id relu)');alert('⚠️ ENVOI NON PROGRAMMÉ — la file n\'a pas confirmé l\'enregistrement. Vérifie 🕗 En file avant de reprogrammer.');return;}
   const _advP=['À rappeler','En discussion','RDV','Signé','Clôturé'];
   prospects=prospects.map(x=>x.id===id?{...x,camp_prog:ds+' '+ts,statut:(_advP.indexOf(x.statut)<0)?'Mail programmé':x.statut,pris_par:x.pris_par||(currentUser?currentUser.id:'admin'),pris_le:x.pris_le||localDate()}:x);save('prospects',prospects); // b104 : l'envoi pose pris_par (fiche prise par l'envoyeur) si elle était libre — b89 : une relance passe AUSSI la fiche en « Mail programmé » (l'ouverture de l'ancien mail reste dans 📬 et l'historique)
-  prospectLog(id,'🕗',`Mail programmé pour le ${ds} à ${ts} (${dest})${docsLbl} — objet : « ${(_p2.mail_objet||'(sans objet)')} »`);
+  prospectLog(id,'🕗',`Mail programmé pour le ${ds} à ${ts} (${dest})${docsLbl} — objet : « ${(_p2.mail_objet||'(sans objet)')} » — file n° ${_qid}`);
   closeModal();renderProspects();toast('🕗 Envoi programmé : '+ds+' à '+ts);
 }
 // ═══ 🩺 DIAGNOSTIC CAMPAGNE : lit la file et explique pourquoi ça part (ou pas) ═══
@@ -3519,7 +3534,7 @@ async function campSync(){
     prospects.forEach(p=>{const h=Array.isArray(p.historique)?p.historique:null;if(!h)return;
       if(h.some(e=>e&&e.qid)&&h.some(e=>e&&!e.qid&&e.type==='📤')){p.historique=h.filter(e=>!(e&&!e.qid&&e.type==='📤'));changed=true;}});
     if(_stFlips>=10)logErr('campagne','rattrapage auto des statuts : '+_stFlips+' fiches recalées d\'après les envois PASSÉS de la file (aucun nouveau mail créé ni envoyé) — même mécanique que le passage des 69 fiches du 21/12 à 15 h 05 (1er chargement du b101)');
-    if(changed){save('prospects',prospects);renderProspects();renderDashboard();if(document.getElementById('panel-appels')?.classList.contains('active'))renderAppels();}
+    if(changed){save('prospects',prospects);renderProspects();renderDashboard();}
     syncStamp();
   }catch(_){/* silencieux */}
 }
@@ -5793,7 +5808,7 @@ function escJs(s){return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")
 // ═══ START ══════════════════════════════════════════════════
 async function boot(){
   try{const _fv=document.querySelector('link[rel="icon"]');const _hl=document.getElementById('hdr-logo');if(_fv&&_hl)_hl.src=_fv.href;}catch(e){} // b83 : le logo du header réutilise le PNG du favicon (déduplication, −35 Ko)
-  console.log('%cKIPSAFE CRM — v21/12·b104 (Relances : les compteurs additionnent TOUS les envois de la fiche ; journal deduplique ; Envoi programme efface une fois parti)','color:#00AEEF;font-weight:bold');
+  console.log('%cKIPSAFE CRM — v21/12·b105 (Relances : les compteurs additionnent TOUS les envois de la fiche ; journal deduplique ; Envoi programme efface une fois parti)','color:#00AEEF;font-weight:bold');
   // Authentification Supabase (session persistante, lien de réinitialisation, ou écran de connexion)
   await initPin();
 }
