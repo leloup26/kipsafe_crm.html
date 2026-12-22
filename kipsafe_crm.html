@@ -681,7 +681,7 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
 
 <div id="app" style="display:none;flex-direction:column;height:100vh;height:100dvh">
   <header>
-    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v22/12·b109</span></div>
+    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v22/12·b110</span></div>
     <div class="h-right"><span id="sync-indic" style="font-size:11px;opacity:.75;margin-right:4px" title="Dernière synchronisation avec le serveur"></span><button id="refresh-btn" onclick="location.replace(location.pathname+'?v='+Date.now())" title="Recharger l'application — va chercher la dernière version et les données fraîches" style="background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔄</button><button id="notif-bell" onclick="openNotifPanel()" title="Notifications" style="position:relative;background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔔<span id="notif-badge" style="display:none;position:absolute;top:-5px;right:-6px;background:#ef4444;color:#fff;font-size:9px;font-weight:700;min-width:14px;height:14px;line-height:14px;border-radius:99px;text-align:center;padding:0 2px"></span></button><select id="header-viewas" style="display:none;font-size:11px;padding:3px 6px;border-radius:6px;border:none;margin-right:8px" onchange="setMemberFilter(this.value)"></select><span id="header-user" style="font-size:12px;color:#fff;margin-right:8px"></span><button id="admin-mode-btn" onclick="toggleAdminMode()" style="display:none;font-size:10px;padding:3px 8px;border:none;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;cursor:pointer;margin-right:6px;font-weight:700">🔑</button><span id="sync-pill" class="sync-pill" style="background:#fef9c3;color:#92400e">⏳ Sync...</span>&nbsp;<span id="lock-timer" style="font-size:10px;color:rgba(255,255,255,.6);margin-right:6px"></span><span class="h-date" id="header-date"></span><span class="undo-wrap"><button id="undo-btn" class="undo-btn" onclick="undoLast()">↩️ Annuler<span id="undo-count" class="undo-count" style="display:none"></span></button><button id="undo-more" class="undo-more" onclick="undoTogglePanel()" title="Historique / points de restauration">▾</button></span><button class="lock-btn" onclick="lockApp()">🔓 Verrouiller</button></div>
     <div id="undo-panel" class="undo-panel"><div class="undo-head"><span>↩️ Points de restauration</span><button class="undo-close" onclick="undoClosePanel()" aria-label="Fermer">×</button></div><div class="undo-hint">Clique une action pour revenir à cet état. Sans risque : rien n'est réellement perdu.</div><div id="undo-list" class="undo-listbox"></div></div>
   </header>
@@ -1370,7 +1370,7 @@ function isSuperAdminMode(){return isSuperAdmin()&&adminMode;} // b81 : = super 
 function canDeleteProspectUI(p){if(isDirection())return adminMode;return canEditProspect(p);} // b81 : la direction doit activer la clé pour voir/utiliser 🗑️
 function roleLabel(r){return ({admin:'👑 Super admin',co_admin:'⭐ Admin',resp_pole:'🧭 Resp. pôle',collab:'Commercial'})[r]||r;}
 function newProspectId(){return Date.now()*1000+Math.floor(Math.random()*1000);}
-const BUILD_NUM=109; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
+const BUILD_NUM=110; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
 function checkMinBuild(){try{
   const mb=Number(load('min_build',0)||0);
   if(mb<=BUILD_NUM||document.getElementById('upd-overlay'))return;
@@ -3637,13 +3637,22 @@ document.addEventListener('visibilitychange',_visSync);window.addEventListener('
 async function campSync(){
   if(!sbClient)return;
   try{
-    const {data,error}=await sbClient.from('camp_queue').select('id,prospect_id,statut,open_count,click_count,objet,docs_vus,sent_at,view_seconds,env_list,clicked_at,scheduled_date,scheduled_time').in('statut',['sent','opened','error']);
+    const {data,error}=await sbClient.from('camp_queue').select('id,prospect_id,statut,open_count,click_count,objet,docs_vus,sent_at,view_seconds,env_list,clicked_at,scheduled_date,scheduled_time').in('statut',['queued','sent','opened','error']);
     if(error||!data)return;
     let changed=false,_stFlips=0;const advanced=['À rappeler','En discussion','RDV','Signé','Clôturé']; // b101/b102 : le travail téléphone/affaire posé à la main n'est jamais écrasé par l'automate mail
+    data.filter(r=>r.statut==='queued').forEach(r=>{/* b110 : un mail EN FILE suffit — programmer = statut « Mail programmé » posé tout seul, quel que soit le chemin (fiche, import, conversation prospection) */
+      if(!r.prospect_id)return;const p=prospects.find(x=>String(x.id)===String(r.prospect_id));if(!p)return;
+      if(p.statut!=='Nouveau')return;/* une seule pose, jamais de retour en arrière, jamais le travail téléphone écrasé */
+      const when=(r.scheduled_date||'')+(r.scheduled_time?' '+String(r.scheduled_time).slice(0,5):'');
+      prospects=prospects.map(x=>x.id===p.id?{...x,statut:'Mail programmé',statut_depuis:Date.now(),camp_prog:when||x.camp_prog}:x);
+      prospectLog(p.id,'🕗','Mail en file campagne'+(when?' pour le '+when:'')+' — statut « Mail programmé » posé tout seul');
+      _stFlips++;changed=true;
+    });
+    const _sent=data.filter(r=>r.statut!=='queued');/* la suite (compteurs, Envoyé, Ouvert, relances) ne regarde que les mails partis, comme avant */
     // b99 : un prospect peut avoir PLUSIEURS envois (vague + relances) — on AGRÈGE ses lignes avant
     // de toucher la fiche. L'ancien code traitait chaque ligne séparément : les compteurs faisaient
     // du ping-pong (10 clics ↔ 2 clics) et le journal se remplissait en boucle (bug du 04/12).
-    const _byP={};data.forEach(r=>{(_byP[r.prospect_id]=_byP[r.prospect_id]||[]).push(r);});
+    const _byP={};_sent.forEach(r=>{(_byP[r.prospect_id]=_byP[r.prospect_id]||[]).push(r);});
     Object.keys(_byP).forEach(pid=>{
       const rows=_byP[pid];rows.sort((x,y)=>String(x.sent_at||x.scheduled_date||'').localeCompare(String(y.sent_at||y.scheduled_date||'')));
       const p=prospects.find(x=>x.id===rows[0].prospect_id);if(!p)return;
@@ -5971,7 +5980,7 @@ function escJs(s){return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")
 // ═══ START ══════════════════════════════════════════════════
 async function boot(){
   try{const _fv=document.querySelector('link[rel="icon"]');const _hl=document.getElementById('hdr-logo');if(_fv&&_hl)_hl.src=_fv.href;}catch(e){} // b83 : le logo du header réutilise le PNG du favicon (déduplication, −35 Ko)
-  console.log('%cKIPSAFE CRM — v22/12·b109 (Les flammes suivent le statut reel : Cloture, Signe, En discussion, RDV sortent des listes d appel tout seuls)','color:#00AEEF;font-weight:bold');
+  console.log('%cKIPSAFE CRM — v22/12·b110 (Mail programme pose tout seul : une ligne en file campagne suffit, quel que soit le chemin)','color:#00AEEF;font-weight:bold');
   // Authentification Supabase (session persistante, lien de réinitialisation, ou écran de connexion)
   await initPin();
 }
