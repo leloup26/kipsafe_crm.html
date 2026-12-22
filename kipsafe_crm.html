@@ -681,7 +681,7 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
 
 <div id="app" style="display:none;flex-direction:column;height:100vh;height:100dvh">
   <header>
-    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v21/12·b105</span></div>
+    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v22/12·b106</span></div>
     <div class="h-right"><span id="sync-indic" style="font-size:11px;opacity:.75;margin-right:4px" title="Dernière synchronisation avec le serveur"></span><button id="refresh-btn" onclick="location.replace(location.pathname+'?v='+Date.now())" title="Recharger l'application — va chercher la dernière version et les données fraîches" style="background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔄</button><button id="notif-bell" onclick="openNotifPanel()" title="Notifications" style="position:relative;background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔔<span id="notif-badge" style="display:none;position:absolute;top:-5px;right:-6px;background:#ef4444;color:#fff;font-size:9px;font-weight:700;min-width:14px;height:14px;line-height:14px;border-radius:99px;text-align:center;padding:0 2px"></span></button><select id="header-viewas" style="display:none;font-size:11px;padding:3px 6px;border-radius:6px;border:none;margin-right:8px" onchange="setMemberFilter(this.value)"></select><span id="header-user" style="font-size:12px;color:#fff;margin-right:8px"></span><button id="admin-mode-btn" onclick="toggleAdminMode()" style="display:none;font-size:10px;padding:3px 8px;border:none;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;cursor:pointer;margin-right:6px;font-weight:700">🔑</button><span id="sync-pill" class="sync-pill" style="background:#fef9c3;color:#92400e">⏳ Sync...</span>&nbsp;<span id="lock-timer" style="font-size:10px;color:rgba(255,255,255,.6);margin-right:6px"></span><span class="h-date" id="header-date"></span><span class="undo-wrap"><button id="undo-btn" class="undo-btn" onclick="undoLast()">↩️ Annuler<span id="undo-count" class="undo-count" style="display:none"></span></button><button id="undo-more" class="undo-more" onclick="undoTogglePanel()" title="Historique / points de restauration">▾</button></span><button class="lock-btn" onclick="lockApp()">🔓 Verrouiller</button></div>
     <div id="undo-panel" class="undo-panel"><div class="undo-head"><span>↩️ Points de restauration</span><button class="undo-close" onclick="undoClosePanel()" aria-label="Fermer">×</button></div><div class="undo-hint">Clique une action pour revenir à cet état. Sans risque : rien n'est réellement perdu.</div><div id="undo-list" class="undo-listbox"></div></div>
   </header>
@@ -709,6 +709,7 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
     <!-- DASHBOARD -->
     <div id="panel-dashboard" class="panel active">
       <div id="soir-banner"></div>
+      <div id="recontact-banner"></div>
       <div id="reminders-banner"></div>
       <div id="relance-banner"></div>
       <div id="obj-review-banner"></div>
@@ -1024,6 +1025,86 @@ const MIGR_ST={'Mail envoyé':'Envoyé','Mail 1 envoyé':'Envoyé','Mail ouvert'
 function migrStatuts(){prospects.forEach(p=>{if(MIGR_ST[p.statut])p.statut=MIGR_ST[p.statut];});}
 function attenteJours(p){if(ST_ATTENTE.indexOf(p.statut)<0||!p.statut_depuis)return null;return Math.floor((Date.now()-p.statut_depuis)/86400000);}
 function attenteBadge(p){const j=attenteJours(p);if(j===null)return '';const c=j>=14?'#C00000':j>=7?'#d97706':'var(--muted)';return `<span style="font-size:11px;font-weight:700;color:${c};white-space:nowrap" title="En attente depuis ${j} jour(s) — statut posé le ${new Date(p.statut_depuis).toLocaleDateString('fr-FR')}">⏳ ${j===0?'auj.':j+' j'}</span>`;}
+/* ── b106 : date de recontact — « il est en vacances, rappelez à partir du… » (demande de Samuel du 22/12) ──
+   p.rappel_date (AAAA-MM-JJ) + p.rappel_motif voyagent dans la fiche (table prospects, fusion serveur — aucun SQL).
+   Avant la date : la fiche DORT (sortie de 🔥 À appeler et de ⚠️ Process incomplet, pastille 🗓️ bleue en liste).
+   Le jour venu : pastille ⏰ rouge, TÊTE de liste, bannière Dashboard, section ⏰ en tête de 📞 Appels du jour, pilule ⏰ dans la barre.
+   Un geste MANUEL (appel noté, statut changé) lève le rappel ; les automatismes (campSync) n'y touchent jamais. */
+function rappelDe(p){return p&&p.rappel_date&&/^\d{4}-\d{2}-\d{2}$/.test(p.rappel_date)?p.rappel_date:'';}
+function rappelFutur(p){const d=rappelDe(p);return !!d&&d>localDate();}
+function rappelEchu(p){const d=rappelDe(p);return !!d&&d<=localDate();}
+function rappelDateFr(ds){const d=new Date(ds+'T12:00:00');if(isNaN(d))return ds;const an=d.getFullYear()!==(new Date()).getFullYear()?' '+d.getFullYear():'';return d.getDate()+' '+MOIS_COURT[d.getMonth()]+an;}
+function rappelBadge(p){const d=rappelDe(p);if(!d)return '';
+  if(rappelFutur(p))return `<span style="font-size:11px;font-weight:700;color:#0369a1;white-space:nowrap" title="À recontacter à partir du ${rappelDateFr(d)}${p.rappel_motif?' — '+esc(p.rappel_motif):''} — la fiche dort jusque-là">🗓️ ${rappelDateFr(d)}</span>`;
+  return `<span style="font-size:11px;font-weight:800;color:#C00000;white-space:nowrap" title="La date est arrivée : à recontacter depuis le ${rappelDateFr(d)}${p.rappel_motif?' — '+esc(p.rappel_motif):''}">⏰ ${rappelDateFr(d)} !</span>`;}
+function rappelPose(id,px){ /* px = préfixe des champs : rpf (fiche) ou rpa/rpar (cartes appels) */
+  const p=prospects.find(x=>x.id===id);if(!p)return;
+  if(!canEditProspect(p)){toast('🔒 Assigné à '+firstName(prospectHolder(p))+' — fiche modifiable par lui/elle ou la direction');return;}
+  const d=(document.getElementById(px+'-date-'+id)||{}).value||'';
+  const m=String((document.getElementById(px+'-motif-'+id)||{}).value||'').trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast('Choisis d\'abord la date de recontact');return;}
+  if(d<=localDate()){toast('Mets une date après aujourd\'hui — sinon la fiche est déjà « à recontacter »');return;}
+  p.rappel_date=d;p.rappel_motif=m; /* écrire AVANT prospectLog (qui remplace l'objet) */
+  prospectLog(id,'🗓️','À recontacter à partir du '+rappelDateFr(d)+(m?' — '+m:''));
+  save('prospects',prospects);
+  toast('🗓️ '+(p.societe||p.nom||'Fiche')+' → à recontacter le '+rappelDateFr(d));
+  renderProspects();renderDashboard();
+  if(px==='rpf')rappelFvRefresh(id);
+}
+function rappelRetire(id,from){
+  const p=prospects.find(x=>x.id===id);if(!p||!rappelDe(p))return;
+  if(!canEditProspect(p)){toast('🔒 Assigné à '+firstName(prospectHolder(p)));return;}
+  const d=p.rappel_date;delete p.rappel_date;delete p.rappel_motif; /* écrire AVANT prospectLog */
+  prospectLog(id,'🗓️','Recontact du '+rappelDateFr(d)+' retiré');
+  save('prospects',prospects);toast('Recontact retiré');
+  renderProspects();renderDashboard();
+  if(from==='fiche')rappelFvRefresh(id);
+}
+function rappelFvRefresh(id){const p=prospects.find(x=>x.id===id);const el=document.getElementById('fv-rappel');if(el&&p)el.outerHTML=rappelFicheHtml(p);}
+function rappelOuvre(id,px){const f=document.getElementById(px+'-form-'+id);if(!f)return;const v=f.style.display==='none';f.style.display=v?'flex':'none';
+  if(v){const di=document.getElementById(px+'-date-'+id);if(di&&!di.value){const t=new Date();t.setDate(t.getDate()+7);di.value=localDate(t);}if(di)di.focus();}}
+function rappelFormHtml(id,px,d,m){
+  const dm=new Date();dm.setDate(dm.getDate()+1);
+  return '<div id="'+px+'-form-'+id+'" style="display:none;margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap">'
+    +'<input type="date" id="'+px+'-date-'+id+'" class="form-input" style="width:auto;flex:none" min="'+localDate(dm)+'" value="'+(d||'')+'" onclick="event.stopPropagation()">'
+    +'<input id="'+px+'-motif-'+id+'" class="form-input" style="flex:1;min-width:150px" placeholder="Motif — ex. : en vacances, revenir en janvier (facultatif)" value="'+esc(m||'')+'" onclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\')rappelPose('+id+',\''+px+'\')">'
+    +'<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();rappelPose('+id+',\''+px+'\')">🗓️ Enregistrer</button></div>';
+}
+function rappelFicheHtml(p){
+  const can=canEditProspect(p);const d=rappelDe(p);const fut=rappelFutur(p);
+  let inner='';
+  if(d){
+    inner='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+      +'<span style="font-weight:800;color:'+(fut?'#0369a1':'#C00000')+'">'+(fut?'🗓️ À recontacter à partir du ':'⏰ La date est arrivée — à recontacter depuis le ')+rappelDateFr(d)+'</span>'
+      +(p.rappel_motif?'<span style="color:var(--muted)">'+esc(p.rappel_motif)+'</span>':'')
+      +(can?'<button class="btn btn-xs btn-outline" onclick="rappelOuvre('+p.id+',\'rpf\')">✏️ Changer la date</button><button class="btn btn-xs btn-outline" onclick="rappelRetire('+p.id+',\'fiche\')">✖ Retirer</button>':'')
+      +'</div>'
+      +(fut?'<div style="font-size:11.5px;color:var(--muted);margin-top:4px">La fiche dort : sortie de 🔥 À appeler et de ⚠️ Process incomplet. Le '+rappelDateFr(d)+', elle remonte toute seule — bannière du Dashboard, section ⏰ des Appels du jour, tête de liste.</div>':'');
+  } else if(can){
+    inner='<button class="btn btn-sm btn-outline" onclick="rappelOuvre('+p.id+',\'rpf\')">🗓️ À recontacter plus tard… (vacances, indisponible)</button>';
+  }
+  if(!inner)return '<div id="fv-rappel"></div>';
+  return '<div id="fv-rappel" style="margin-top:12px'+(d?';background:'+(fut?'#eff6ff':'#fef2f2')+';border:1px solid '+(fut?'#bfdbfe':'#fecaca')+';border-radius:10px;padding:10px 12px':'')+'">'+inner+(can?rappelFormHtml(p.id,'rpf',d,p.rappel_motif):'')+'</div>';
+}
+function renderRecontactBanner(){
+  const el=document.getElementById('recontact-banner');if(!el)return;
+  const me=currentUser?currentUser.id:'admin';
+  const l=prospects.filter(p=>rappelEchu(p)&&prospectVisible(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===me)).sort((a,b)=>a.rappel_date<b.rappel_date?-1:a.rappel_date>b.rappel_date?1:0);
+  if(!l.length){el.innerHTML='';return;}
+  el.innerHTML='<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:12px 16px;margin-bottom:16px">'
+    +'<div style="font-size:13px;font-weight:800;color:#991b1b;margin-bottom:6px">⏰ À recontacter — la date est arrivée ('+l.length+')</div>'
+    +l.slice(0,6).map(p=>'<div style="font-size:13px;color:#991b1b;padding:3px 0;cursor:pointer" title="Ouvrir la fiche" onclick="viewProspect('+p.id+')">📌 <strong>'+esc(p.societe||p.nom||'—')+'</strong> — prévu le '+rappelDateFr(p.rappel_date)+(p.rappel_motif?' · '+esc(p.rappel_motif):'')+(p.tel?' · 📞 '+esc(p.tel):'')+'</div>').join('')
+    +'<div style="font-size:12px;font-weight:700;color:#b91c1c;margin-top:6px;cursor:pointer" onclick="showTab(\'prospects\');setProspectsSub(\'fiches\');setStatut(\'__rappel\')">'+(l.length>6?'… et '+(l.length-6)+' autre(s) — ':'')+'ouvrir la liste ⏰ À recontacter →</div>'
+    +'</div>';
+}
+function appelsRecontactHtml(){
+  const me=currentUser?currentUser.id:'admin';
+  const l=prospects.filter(p=>rappelEchu(p)&&prospectVisible(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===me)).sort((a,b)=>a.rappel_date<b.rappel_date?-1:a.rappel_date>b.rappel_date?1:0);
+  if(!l.length)return '';
+  let out='<div class="ap-creneau" style="background:#C00000"><span>⏰ À recontacter — la date est arrivée (à passer avant la liste du jour)</span><span class="ap-cr-count">'+l.length+'</span></div>';
+  l.forEach(p=>{const st=appelStatueInfo(p);out+=appelCardHtml({id:p.id,societe:p.societe||p.nom||'—',tel:p.tel||'',offre:p.offre||'',signal:'🗓️ prévu le '+rappelDateFr(p.rappel_date)+(p.rappel_motif?' — '+p.rappel_motif:''),sig:'ouv1'},p,st,appelsDuJour,'r');});
+  return out;
+}
 // ── b102 : le process « 2 mails + 2 appels avant clôture » ──
 const PROC_MAILS=2,PROC_CALLS=2; // la règle (réglable ici)
 const ST_CYCLE=['Envoyé','Ouvert','Relancé','À rappeler']; // fiches en cours de traitement, soumises au process
@@ -1038,7 +1119,7 @@ function markCall(id,eu){const p=prospects.find(x=>x.id===id);if(!p)return;
   /* d'abord écrire sur la fiche, ENSUITE logguer : prospectLog remplace l'objet, toute écriture après lui serait perdue */
   const nCalls=callsCount(p)+1;
   const ns=eu?'En discussion':'À rappeler';const old=p.statut;
-  p.statut=ns;p.statut_depuis=Date.now();
+  p.statut=ns;p.statut_depuis=Date.now();if(p.rappel_date){delete p.rappel_date;delete p.rappel_motif;} /* b106 : un appel noté lève le recontact daté */
   if(old!==ns)prospectLog(id,'🔖','Statut : '+(old||'—')+' → '+ns);
   prospectLog(id,'📞',eu?('Appel '+nCalls+' — j\'ai eu quelqu\'un'):('Appel '+nCalls+' — pas eu'));
   save('prospects',prospects);renderProspects();renderDashboard();
@@ -1289,7 +1370,7 @@ function isSuperAdminMode(){return isSuperAdmin()&&adminMode;} // b81 : = super 
 function canDeleteProspectUI(p){if(isDirection())return adminMode;return canEditProspect(p);} // b81 : la direction doit activer la clé pour voir/utiliser 🗑️
 function roleLabel(r){return ({admin:'👑 Super admin',co_admin:'⭐ Admin',resp_pole:'🧭 Resp. pôle',collab:'Commercial'})[r]||r;}
 function newProspectId(){return Date.now()*1000+Math.floor(Math.random()*1000);}
-const BUILD_NUM=105; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
+const BUILD_NUM=106; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
 function checkMinBuild(){try{
   const mb=Number(load('min_build',0)||0);
   if(mb<=BUILD_NUM||document.getElementById('upd-overlay'))return;
@@ -2055,15 +2136,15 @@ function appelIssue(pid,kind){
   /* d'abord écrire sur la fiche, ENSUITE logguer (prospectLog remplace l'objet) — même règle que markCall.
      « Pas intéressé » → Clôturé SANS mail de courtoisie ni question : il a répondu au téléphone,
      le mail « pas réussi à vous joindre » serait faux, et l'issue d'appel doit rester 1 clic. */
-  p.statut=K.ns;p.statut_depuis=Date.now();p.appel_statue=localDate();p.appel_issue=K.lbl;
+  p.statut=K.ns;p.statut_depuis=Date.now();p.appel_statue=localDate();p.appel_issue=K.lbl;if(p.rappel_date){delete p.rappel_date;delete p.rappel_motif;} /* b106 : une issue d'appel lève le recontact daté */
   if(old!==K.ns)prospectLog(pid,'🔖','Statut : '+old+' → '+K.ns+' (📞 Appels du jour : '+K.lbl+')');
   prospectLog(pid,'📞',K.log);
   save('prospects',prospects);
   renderAppels();renderProspects();renderDashboard();
   toast('✓ '+(p.societe||p.nom||'Fiche')+' → '+K.lbl);
 }
-function appelNoteSave(pid){
-  const el=document.getElementById('ap-note-'+pid);if(!el)return;
+function appelNoteSave(pid,sfx){ /* b106 : sfx distingue la même fiche rendue deux fois (section ⏰ + liste du soir) */
+  const el=document.getElementById('ap-note-'+pid+(sfx||''));if(!el)return;
   const v=(el.value||'').trim();if(!v){toast('Écris la note d\'abord');el.focus();return;}
   const p=prospects.find(x=>x.id===pid);if(!p)return;
   if(!canEditProspect(p)){toast('🔒 Assigné à '+firstName(prospectHolder(p)));return;}
@@ -2077,9 +2158,9 @@ function appelStBadge(p){
   const c='st-'+String(p.statut||'').toLowerCase().replace(/[éèê]/g,'e').replace(/à/g,'a').replace(/ô/g,'o').replace(/[^a-z0-9]/g,'');
   return '<span class="status-badge '+c+'">'+esc(p.statut||'—')+'</span>';
 }
-function appelCardHtml(f,p,st,A){
+function appelCardHtml(f,p,st,A,sfx){
   const oCls={'PEM Promisec':'ap-b-pem','Infogérance':'ap-b-info','Debal Cyber':'ap-b-debal','Multi':'ap-b-multi'}[f.offre]||'ap-b-multi';
-  const pid=p?p.id:null;
+  const pid=p?p.id:null;sfx=sfx||'';const _px='rpa'+sfx; /* b106 : ids uniques même si la fiche apparaît deux fois */
   const tel=String((f.tel||'').trim()||(p&&p.tel)||'').trim();
   const href=f.tel_href||telHrefOf(tel);
   let telHtml;
@@ -2093,7 +2174,9 @@ function appelCardHtml(f,p,st,A){
     +'<span class="ap-live">'+appelStBadge(p)+'</span>'
     +(f.quoi?'<span class="ap-meta">'+esc(f.quoi)+'</span>':'')
     +'</div>'+telHtml+'</div>';
-  let body='<details class="ap-det"><summary>Déballé commercial</summary><div class="ap-script">'
+  let body='';
+  if(p&&rappelFutur(p))body+='<div class="ap-apres" style="color:#0369a1;font-weight:700">🗓️ En attente jusqu\'au '+rappelDateFr(p.rappel_date)+(p.rappel_motif?' — '+esc(p.rappel_motif):'')+' : inutile d\'appeler avant, la fiche remontera toute seule.</div>'; /* b106 */
+  body+='<details class="ap-det"><summary>Déballé commercial</summary><div class="ap-script">'
     +pitch.map(x=>'<p>'+x+'</p>').join('')+'</div></details>';
   let btns='';
   if(pid&&canEditProspect(p)){
@@ -2103,8 +2186,10 @@ function appelCardHtml(f,p,st,A){
       +'<button class="btn btn-sm ap-btn ap-btn-non" onclick="appelIssue('+pid+',\'pasint\')">🚫 Pas intéressé</button>'
       +'<button class="btn btn-sm ap-btn ap-btn-oui" onclick="appelIssue('+pid+',\'int\')">💚 Intéressé</button>'
       +'<button class="btn btn-sm ap-btn ap-btn-ctc" onclick="appelIssue('+pid+',\'contact\')">🤝 Contacté</button>'
+      +'<button class="btn btn-sm ap-btn" style="border-color:#0369a1;color:#0369a1" title="Il est en vacances / indisponible : note une date et la fiche remontera ce jour-là" onclick="rappelOuvre('+pid+',\''+_px+'\')">🗓️ Plus tard…</button>' /* b106 */
       +'</div>'
-      +'<div class="ap-noterow"><input id="ap-note-'+pid+'" class="form-input" placeholder="Note rapide — ex. : rappeler jeudi 10 h, demander le DSI… (Entrée pour enregistrer)" onkeydown="if(event.key===\'Enter\')appelNoteSave('+pid+')"><button class="btn btn-sm btn-outline" onclick="appelNoteSave('+pid+')">🗒️ Noter</button></div>';
+      +'<div class="ap-noterow"><input id="ap-note-'+pid+sfx+'" class="form-input" placeholder="Note rapide — ex. : rappeler jeudi 10 h, demander le DSI… (Entrée pour enregistrer)" onkeydown="if(event.key===\'Enter\')appelNoteSave('+pid+',\''+sfx+'\')"><button class="btn btn-sm btn-outline" onclick="appelNoteSave('+pid+',\''+sfx+'\')">🗒️ Noter</button></div>'
+      +rappelFormHtml(pid,_px,p.rappel_date,p.rappel_motif); /* b106 : le petit formulaire date+motif, replié */
     const jj=(function(){const n=new Date();return String(n.getDate()).padStart(2,'0')+'/'+String(n.getMonth()+1).padStart(2,'0');})();
     const nt=(Array.isArray(p.historique)?p.historique:[]).find(e=>e&&e.type==='🗒️'&&String(e.d||'').indexOf(jj)===0);
     if(nt)btns+='<div class="ap-lastnote">🗒️ '+esc(String(nt.texte||'').replace(/^Note d'appel : /,''))+' <span style="color:var(--muted)">('+esc(nt.d)+')</span></div>';
@@ -2119,7 +2204,7 @@ function renderAppels(){
   const el=document.getElementById('appels-content');if(!el)return;
   const A=appelsDuJour;
   if(!A||!Array.isArray(A.creneaux)||!A.creneaux.length){
-    el.innerHTML='<div class="card" style="text-align:center;padding:44px 20px"><div style="font-size:42px">📞</div><div style="font-weight:800;font-size:16px;margin:8px 0 4px">Pas encore de liste d\'appels</div><div style="font-size:13px;color:var(--muted);max-width:480px;margin:0 auto;line-height:1.5">La liste du jour est préparée chaque soir par la prospection et arrive ici toute seule (clé <b>appels_du_jour</b>). Si elle manque : colle le dernier <b>KIPSAFE_APPELS_DU_JOUR_A_COLLER.sql</b> du Bureau dans Supabase → SQL Editor, puis reviens sur cet onglet.</div></div>';
+    el.innerHTML=appelsRecontactHtml()+'<div class="card" style="text-align:center;padding:44px 20px"><div style="font-size:42px">📞</div><div style="font-weight:800;font-size:16px;margin:8px 0 4px">Pas encore de liste d\'appels</div><div style="font-size:13px;color:var(--muted);max-width:480px;margin:0 auto;line-height:1.5">La liste du jour est préparée chaque soir par la prospection et arrive ici toute seule (clé <b>appels_du_jour</b>). Si elle manque : colle le dernier <b>KIPSAFE_APPELS_DU_JOUR_A_COLLER.sql</b> du Bureau dans Supabase → SQL Editor, puis reviens sur cet onglet.</div></div>';
     const _n0=document.getElementById('sub-appels-n');if(_n0)_n0.textContent='';return;
   }
   const today=localDate();
@@ -2155,7 +2240,7 @@ function renderAppels(){
     blocs+='<details class="ap-reb"><summary>💬 Barrage secrétaire &amp; objections — les réponses prêtes</summary><div>'
       +A.rebonds.map(r=>'<h4>'+esc(r.t||'')+'</h4><p>'+(r.q||'')+'</p>').join('')+'</div></details>';
   }
-  el.innerHTML=head+blocs+corps+(A.foot?'<div class="ap-blk" style="color:var(--muted);font-size:12.5px">'+A.foot+'</div>':'');
+  el.innerHTML=head+appelsRecontactHtml()+blocs+corps+(A.foot?'<div class="ap-blk" style="color:var(--muted);font-size:12.5px">'+A.foot+'</div>':''); /* b106 : les recontacts datés passent avant la liste du jour */
 }
 
 // ═══ DASHBOARD ══════════════════════════════════════════════
@@ -2170,7 +2255,7 @@ function renderSecretBanner(){
   const html=`<div id="secret-exp-banner" style="background:${urgent?'#fef2f2':'#fff8e1'};border:1px solid ${urgent?'#fecaca':'#ffe082'};border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px"><strong>${j<=0?'⛔ Secret d&apos;envoi Microsoft EXPIRÉ depuis le 07/03/2027':'⚠️ Le secret d&apos;envoi Microsoft expire le 07/03/2027'+(j>0?' — dans '+j+' jour(s)':'')}</strong> — sans renouvellement, plus aucun mail de prospection ne partira. À faire : Entra → « KIPSAFE CRM Mailer » → Certificats &amp; secrets → nouveau secret → remplacer GRAPH_CLIENT_SECRET dans Supabase (ou demander à Claude de guider la rotation).</div>`;
   if(b)b.outerHTML=html;else panel.insertAdjacentHTML('afterbegin',html);
 }
-function renderDashboard(){renderSecretBanner();renderSoirBanner();renderRemindersBanner();renderRelanceBanner();renderObjReviewBanner();renderRetentionBanner();renderKPIs();renderHotTop();renderVisibilite();renderVigie();checkVigieLock();renderScheduleToday();renderPipelineSummary();renderPlanTodayAction();renderQuickTasks();}
+function renderDashboard(){renderSecretBanner();renderSoirBanner();renderRecontactBanner();renderRemindersBanner();renderRelanceBanner();renderObjReviewBanner();renderRetentionBanner();renderKPIs();renderHotTop();renderVisibilite();renderVigie();checkVigieLock();renderScheduleToday();renderPipelineSummary();renderPlanTodayAction();renderQuickTasks();}
 
 // ═══ CONSERVATION RGPD DES PROSPECTS (6 mois) ═══════════════════
 const RETENTION_MONTHS=6;
@@ -2766,7 +2851,7 @@ function prospectTaille(p){const n=prospectEffectif(p);if(n===null)return 'incon
 // Secteur : la famille avant le « · » (ex. « Experts-comptables & commissaires aux comptes · … »).
 function prospectSecteur(p){return (''+(p.secteur||'')).split('·')[0].trim();}
 function fillSecteurFilter(){const sel=document.getElementById('filter-secteur');if(!sel)return;const cur=sel.value;const cnt={};prospects.forEach(p=>{const k=prospectSecteur(p);if(k)cnt[k]=(cnt[k]||0)+1;});const keys=Object.keys(cnt).sort((a,b)=>a.localeCompare(b,'fr'));const sig=keys.join('|');if(sel.dataset.sig===sig)return;sel.dataset.sig=sig;sel.innerHTML='<option value="">🗂 Secteur : tous</option>'+keys.map(k=>`<option value="${esc(k)}">${esc(k)} (${cnt[k]})</option>`).join('');if(keys.includes(cur))sel.value=cur;}
-function getFiltered(){fillSecteurFilter();const ft=document.getElementById('filter-taille')?.value||'';const fsec=document.getElementById('filter-secteur')?.value||'';const q=_norm(document.getElementById('search-prospect')?.value||'');const fo=document.getElementById('filter-offre')?.value||'';const fs=document.getElementById('filter-source')?.value||'';const fc=document.getElementById('filter-cat')?.value||'';const fpool=document.getElementById('filter-pool')?.value||'';const qd=q.replace(/\D/g,'').replace(/^33/,'0');return prospects.filter(p=>{const match=!q||_norm(p.nom+' '+(p.societe||'')+' '+(p.poste||'')+' '+(p.email||'')).includes(q)||(qd.length>=6&&String(p.tel||'').replace(/\D/g,'').replace(/^33/,'0').includes(qd));/* b102 : la recherche couvre aussi email et téléphone (chiffres seuls, +33 = 0) */const mo=!fo||p.offre===fo;const ms=!fs||p.source===fs;const mc=!fc||(p.categorie||'Prospect')===fc;const mm=!window._memberFilter||(p.owner||'admin')===window._memberFilter;const mpool=!fpool||(fpool==='mine'?prospectHolder(p)===(currentUser?currentUser.id:'admin'):fpool==='complete'?prospectComplet(p):fpool==='verif'?!!p.verif:fpool.startsWith('niv-')?prospectNiveau(p)===fpool.slice(4):(p.pool&&!p.pris_par));const mt=!ft||prospectTaille(p)===ft;const msec=!fsec||prospectSecteur(p)===fsec;return match&&mo&&ms&&mc&&mm&&mpool&&mt&&msec&&prospectVisible(p);}).sort(function(a,b){if(currentUser&&currentUser.region==='sud'){const d=(prospectSud(b)?1:0)-(prospectSud(a)?1:0);if(d)return d;}return prospectScore(b)-prospectScore(a);});}
+function getFiltered(){fillSecteurFilter();const ft=document.getElementById('filter-taille')?.value||'';const fsec=document.getElementById('filter-secteur')?.value||'';const q=_norm(document.getElementById('search-prospect')?.value||'');const fo=document.getElementById('filter-offre')?.value||'';const fs=document.getElementById('filter-source')?.value||'';const fc=document.getElementById('filter-cat')?.value||'';const fpool=document.getElementById('filter-pool')?.value||'';const qd=q.replace(/\D/g,'').replace(/^33/,'0');return prospects.filter(p=>{const match=!q||_norm(p.nom+' '+(p.societe||'')+' '+(p.poste||'')+' '+(p.email||'')).includes(q)||(qd.length>=6&&String(p.tel||'').replace(/\D/g,'').replace(/^33/,'0').includes(qd));/* b102 : la recherche couvre aussi email et téléphone (chiffres seuls, +33 = 0) */const mo=!fo||p.offre===fo;const ms=!fs||p.source===fs;const mc=!fc||(p.categorie||'Prospect')===fc;const mm=!window._memberFilter||(p.owner||'admin')===window._memberFilter;const mpool=!fpool||(fpool==='mine'?prospectHolder(p)===(currentUser?currentUser.id:'admin'):fpool==='complete'?prospectComplet(p):fpool==='verif'?!!p.verif:fpool.startsWith('niv-')?prospectNiveau(p)===fpool.slice(4):(p.pool&&!p.pris_par));const mt=!ft||prospectTaille(p)===ft;const msec=!fsec||prospectSecteur(p)===fsec;return match&&mo&&ms&&mc&&mm&&mpool&&mt&&msec&&prospectVisible(p);}).sort(function(a,b){const _re=(rappelEchu(b)?1:0)-(rappelEchu(a)?1:0);if(_re)return _re;if(rappelEchu(a)&&rappelEchu(b))return a.rappel_date<b.rappel_date?-1:a.rappel_date>b.rappel_date?1:0;/* b106 : la date de recontact est arrivée → tête de liste, la plus ancienne d'abord */if(currentUser&&currentUser.region==='sud'){const d=(prospectSud(b)?1:0)-(prospectSud(a)?1:0);if(d)return d;}return prospectScore(b)-prospectScore(a);});}
 let _searchT=null;function searchDebounce(){if(_searchT)clearTimeout(_searchT);_searchT=setTimeout(function(){_searchT=null;renderProspects();},180);} // b83 : la liste ne se reconstruit plus à chaque frappe
 function _norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');} // b83 : recherche insensible aux accents (« securite » trouve « sécurité »)
 function setStatut(s){activeStatut=s;renderProspects();}
@@ -2780,11 +2865,14 @@ function renderStatusBar(base){const bar=document.getElementById('status-bar');i
   const _dmN=prospects.filter(p=>p.camp_demande&&prospectVisible(p)).length;
   h+=`<button class="st" onclick="campQueueList()" title="La file réelle du serveur : tout ce qui va partir, annulable ligne par ligne — et les demandes d'envoi à valider">🕗 En file${_dmN?` <span class="cnt" style="background:#dc2626;color:#fff">${_dmN} à valider</span>`:''}</button>`;
   // b102 : filtre ⚠️ = la liste de travail (fiches engagées où il manque un mail ou un appel)
-  const procN=base.filter(p=>ST_CYCLE.indexOf(p.statut)>=0&&!procState(p).full&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===me)).length;
+  const procN=base.filter(p=>ST_CYCLE.indexOf(p.statut)>=0&&!procState(p).full&&!rappelFutur(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===me)).length; /* b106 : les fiches qui dorment sortent de la liste de travail */
   h+=`<button class="st${activeStatut==='__proc'?' active':''}" onclick="setStatut('__proc')" title="Le process avant clôture : ${PROC_MAILS} mails + ${PROC_CALLS} appels — ici, toutes les fiches en cours où il en manque" style="${activeStatut==='__proc'?'':'border-color:#d97706;color:#b45309'}">⚠️ Process incomplet <span class="cnt">${procN}</span></button>`;
+  const rapN=base.filter(p=>rappelEchu(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===me)).length; /* b106 */
+  const rapT=base.filter(p=>rappelDe(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===me)).length;
+  if(rapT)h+=`<button class="st${activeStatut==='__rappel'?' active':''}" onclick="setStatut('__rappel')" title="Fiches avec une date de recontact (vacances, indisponible) — en rouge : la date est arrivée, c'est le moment" style="${activeStatut==='__rappel'?'':(rapN?'border-color:#C00000;color:#C00000':'border-color:#0369a1;color:#0369a1')}">⏰ À recontacter <span class="cnt"${rapN?' style="background:#dc2626;color:#fff"':''}>${rapN||rapT}</span></button>`;
   STATUTS.forEach(s=>{if(s==='Mail programmé')return;h+=`<button class="st${activeStatut===s?' active':''}" onclick="setStatut('${s}')" title="Les fiches au statut ${s}">${s} <span class="cnt">${cnt[s]||0}</span></button>`;});
   bar.innerHTML=h;}
-function renderProspects(){migrStatuts();const base=getFiltered();const _fk=[document.getElementById('search-prospect')?.value||'',activeStatut,document.getElementById('filter-offre')?.value||'',document.getElementById('filter-source')?.value||'',document.getElementById('filter-cat')?.value||'',document.getElementById('filter-pool')?.value||'',document.getElementById('filter-taille')?.value||'',document.getElementById('filter-secteur')?.value||'',window._memberFilter||''].join('|');if(_fk!==window._listKey){window._listKey=_fk;window._listShow=200;}renderStatusBar(base);const _apM=(prospectsSub==='appels');const _apC=document.getElementById('appels-content');if(_apC)_apC.style.display=_apM?'':'none';const _prC=document.getElementById('prospects-container');if(_prC)_prC.style.display=_apM?'none':'';const _tbC=document.querySelector('#panel-prospects .toolbar');if(_tbC)_tbC.style.display=_apM?'none':'';const _sbC=document.getElementById('status-bar');if(_sbC)_sbC.style.display=_apM?'none':'';const _bf=document.getElementById('sub-fiches');if(_bf)_bf.className='btn btn-sm '+(_apM?'btn-outline':'btn-primary');const _ba=document.getElementById('sub-appels');if(_ba)_ba.className='btn btn-sm '+(_apM?'btn-primary':'btn-outline');if(_apM){renderAppels();}else if(currentView==='kanban')renderKanban(base);else renderList((function(){const _me=currentUser?currentUser.id:'admin';if(activeStatut==='__mine')return base.filter(p=>prospectHolder(p)===_me);if(activeStatut==='__hot')return base.filter(p=>dansListeAppel(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>callWeight(b)-callWeight(a));if(activeStatut==='__proc')return base.filter(p=>ST_CYCLE.indexOf(p.statut)>=0&&!procState(p).full&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));/* b102 : la liste de travail, du plus ancien au plus récent */if(activeStatut){/* b100 : transparence (b76) aussi sur les filtres par statut ; « Ouvert » trié par relectures, les autres attentes du plus ancien au plus récent (b101) */const l=base.filter(p=>p.statut===activeStatut&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me));if(activeStatut==='Ouvert')l.sort((a,b)=>(b.camp_open||0)-(a.camp_open||0));else if(ST_ATTENTE.indexOf(activeStatut)>=0)l.sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));return l;}return base;})());if(!window._campSyncAt||Date.now()-window._campSyncAt>60000){window._campSyncAt=Date.now();if(typeof campSync==='function')campSync();}}
+function renderProspects(){migrStatuts();const base=getFiltered();const _fk=[document.getElementById('search-prospect')?.value||'',activeStatut,document.getElementById('filter-offre')?.value||'',document.getElementById('filter-source')?.value||'',document.getElementById('filter-cat')?.value||'',document.getElementById('filter-pool')?.value||'',document.getElementById('filter-taille')?.value||'',document.getElementById('filter-secteur')?.value||'',window._memberFilter||''].join('|');if(_fk!==window._listKey){window._listKey=_fk;window._listShow=200;}renderStatusBar(base);const _apM=(prospectsSub==='appels');const _apC=document.getElementById('appels-content');if(_apC)_apC.style.display=_apM?'':'none';const _prC=document.getElementById('prospects-container');if(_prC)_prC.style.display=_apM?'none':'';const _tbC=document.querySelector('#panel-prospects .toolbar');if(_tbC)_tbC.style.display=_apM?'none':'';const _sbC=document.getElementById('status-bar');if(_sbC)_sbC.style.display=_apM?'none':'';const _bf=document.getElementById('sub-fiches');if(_bf)_bf.className='btn btn-sm '+(_apM?'btn-outline':'btn-primary');const _ba=document.getElementById('sub-appels');if(_ba)_ba.className='btn btn-sm '+(_apM?'btn-primary':'btn-outline');if(_apM){renderAppels();}else if(currentView==='kanban')renderKanban(base);else renderList((function(){const _me=currentUser?currentUser.id:'admin';if(activeStatut==='__mine')return base.filter(p=>prospectHolder(p)===_me);if(activeStatut==='__hot')return base.filter(p=>dansListeAppel(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>callWeight(b)-callWeight(a));if(activeStatut==='__proc')return base.filter(p=>ST_CYCLE.indexOf(p.statut)>=0&&!procState(p).full&&!rappelFutur(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));/* b102 : la liste de travail, du plus ancien au plus récent ; b106 : sans les fiches qui dorment */if(activeStatut==='__rappel')return base.filter(p=>rappelDe(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>((rappelEchu(b)?1:0)-(rappelEchu(a)?1:0))||(a.rappel_date<b.rappel_date?-1:a.rappel_date>b.rappel_date?1:0));/* b106 : la date est arrivée en premier, puis par date croissante */if(activeStatut){/* b100 : transparence (b76) aussi sur les filtres par statut ; « Ouvert » trié par relectures, les autres attentes du plus ancien au plus récent (b101) */const l=base.filter(p=>p.statut===activeStatut&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me));if(activeStatut==='Ouvert')l.sort((a,b)=>(b.camp_open||0)-(a.camp_open||0));else if(ST_ATTENTE.indexOf(activeStatut)>=0)l.sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));return l;}return base;})());if(!window._campSyncAt||Date.now()-window._campSyncAt>60000){window._campSyncAt=Date.now();if(typeof campSync==='function')campSync();}}
 
 function searchLinks(p){
   const name=encodeURIComponent(p.nom||'');
@@ -2844,7 +2932,7 @@ function renderList(fp){
       <td><span class="status-badge" style="background:var(--light)">${p.source||'—'}</span></td>
       <td>${prospectStatutControl(p)}</td>
       <td>${procBadge(p)}</td>
-      <td>${attenteBadge(p)}</td>
+      <td>${rappelDe(p)?rappelBadge(p):attenteBadge(p)}</td>
       <td>${p.valeur?p.valeur+'€':'—'}</td>
       <td><div style="display:flex;gap:3px">${searchLinks(p)}</div></td>
       <td><div style="display:flex;gap:4px">${canDeleteProspectUI(p)?`<button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteProspect(${p.id})">🗑️</button>`:''}</div></td>
@@ -2855,7 +2943,7 @@ function renderList(fp){
   document.getElementById('prospects-container').innerHTML=html;
 }
 
-function changeStatut(id,s){const _p=prospects.find(p=>p.id===id);if(_p&&!canEditProspect(_p)){toast('🔒 Lecture seule — assigné à '+firstName(prospectHolder(_p)));renderProspects();return;}prospects=prospects.map(p=>p.id===id?{...p,statut:s}:p);save('prospects',prospects);prospectLog(id,'🔁','Statut → '+s);renderProspects();renderDashboard();}
+function changeStatut(id,s){const _p=prospects.find(p=>p.id===id);if(_p&&!canEditProspect(_p)){toast('🔒 Lecture seule — assigné à '+firstName(prospectHolder(_p)));renderProspects();return;}prospects=prospects.map(p=>p.id===id?{...p,statut:s,rappel_date:undefined,rappel_motif:undefined}:p);save('prospects',prospects);prospectLog(id,'🔁','Statut → '+s);renderProspects();renderDashboard();} /* b106 : changer le statut à la main lève le recontact daté */
 // ═══ ONGLET LINKEDIN (prospection sociale) ═══
 const LI_LIMIT=20; // invitations/jour max (sécurité anti-ban)
 const LI_TASKS=[
@@ -2945,9 +3033,12 @@ function setProspectStatut(id,st){
   if(st==='Clôturé'){
     byeOk=ST_CYCLE.indexOf(p0.statut)>=0&&!!prospectEmailAddr(p0)&&!ficheTest(p0)&&!(Array.isArray(p0.historique)?p0.historique:[]).some(e=>e&&e.type==='👋'); // b103 : fiche restée sans réponse → mail de courtoisie à la clôture
     const s=procState(p0);
-    if(!s.full){if(!confirm('⚠️ Process incomplet — il manque '+procManque(s)+' (règle : '+PROC_MAILS+' mails + '+PROC_CALLS+' appels avant clôture).'+(byeOk?'\n\nLe mail de courtoisie « pas réussi à vous joindre » partira automatiquement (annulable 10 min dans 🕗 En file).':'')+'\n\nClôturer quand même ?')){renderProspects();return;}warnProc='Clôturé avant process complet (manquait '+procManque(s)+')';}
+    const warn=[]; /* b106 : un seul confirm qui dit tout — process incomplet ET recontact prévu */
+    if(!s.full)warn.push('⚠️ Process incomplet — il manque '+procManque(s)+' (règle : '+PROC_MAILS+' mails + '+PROC_CALLS+' appels avant clôture).');
+    if(rappelFutur(p0))warn.push('🗓️ Recontact prévu à partir du '+rappelDateFr(p0.rappel_date)+(p0.rappel_motif?' ('+p0.rappel_motif+')':'')+' — clôturer l\'annule.');
+    if(warn.length){if(!confirm(warn.join('\n')+(byeOk?'\n\nLe mail de courtoisie « pas réussi à vous joindre » partira automatiquement (annulable 10 min dans 🕗 En file).':'')+'\n\nClôturer quand même ?')){renderProspects();return;}if(!s.full)warnProc='Clôturé avant process complet (manquait '+procManque(s)+')';}
   } // b102 : la règle « 2 mails + 2 appels » se voit avant de clôturer
-  const old=p0.statut;p0.statut=st;p0.statut_depuis=Date.now(); // b101 : date du changement → badge ⏳ et tri des attentes ; écrire AVANT prospectLog (qui remplace l'objet)
+  const old=p0.statut;p0.statut=st;p0.statut_depuis=Date.now();if(p0.rappel_date){delete p0.rappel_date;delete p0.rappel_motif;} /* b106 : un geste manuel lève le recontact daté */ // b101 : date du changement → badge ⏳ et tri des attentes ; écrire AVANT prospectLog (qui remplace l'objet)
   prospectLog(id,'🔖','Statut : '+(old||'—')+' → '+st);
   if(warnProc)prospectLog(id,'⚠️',warnProc);
   if(st==='Clôturé'&&byeOk)campByeSend(id);
@@ -3018,7 +3109,7 @@ function ficheTest(p){ // b97 : les fiches internes/de test ne polluent jamais l
   if(/@kipsafe\.fr$|@lamaisondekelm\.org$/.test(em)||em==='galinsamuel@gmail.com')return true;
   return /\btest\b/i.test(String((p&&p.societe)||'')+' '+String((p&&p.nom)||''));
 }
-function dansListeAppel(p){if(ficheTest(p))return false;return p.call_prio!=='x'&&(prospectHeat(p)>0||p.call_prio==='u'||p.call_prio==='m'||p.call_prio==='f');}
+function dansListeAppel(p){if(ficheTest(p)||rappelFutur(p))return false;/* b106 : une fiche qui dort (recontact daté) n'est pas à appeler */return p.call_prio!=='x'&&(prospectHeat(p)>0||p.call_prio==='u'||p.call_prio==='m'||p.call_prio==='f');}
 function prioButtons(p){const v=p.call_prio||'';const B=(k,lb,tt)=>`<button class="btn btn-xs ${v===k?'btn-primary':'btn-outline'}" style="padding:2px 7px" title="${tt}" onclick="event.stopPropagation();setCallPrio(${p.id},'${k}')">${lb}</button>`;return `<span style="display:inline-flex;gap:4px">${B('u','🔴','À appeler en URGENCE (remonte tout en haut)')}${B('m','🟠','Priorité moyenne')}${B('f','⚪','Priorité faible (descend en bas de liste)')}${B('x','✖','Retirer de la liste À appeler')}</span>`;}
 function setCallPrio(id,v){
   const p=prospects.find(x=>x.id===id);if(!p)return;
@@ -3660,7 +3751,7 @@ function penSave(id,f){
 }
 function viewProspect(id){const p=prospects.find(x=>x.id===id);if(!p)return;if(!prospectVisible(p)){toast('🔒 Ce prospect est assigné à un autre membre');return;}const _canEdit=canEditProspect(p);const _hold=prospectHolder(p);const _assign=p.pool?prospectPoolHtml(p):prospectAssignBlock(p);
   const PEN=function(f,t){return _canEdit?` <button class="btn-pen" id="pen-${f}" title="Modifier" onclick="penEdit(${p.id},'${f}','${t}')">✏️</button>`:'';};
-  openModal('Fiche prospect',`${_assign}<div class="grid-2" style="gap:10px;margin-bottom:12px"><div><div class="form-label">Nom${PEN('nom','text')}</div><span id="fv-nom"><strong>${esc(p.nom)}</strong></span></div><div><div class="form-label">Poste${PEN('poste','text')}</div><span id="fv-poste">${esc(p.poste||'—')}</span></div><div><div class="form-label">Société${PEN('societe','text')}</div><span id="fv-societe">${esc(p.societe||'—')}</span></div><div><div class="form-label">Email${PEN('email','text')}</div><span id="fv-email">${p.email?`<a href="#" title="Écrire via Outlook Web (compte kipsafe.fr)" onclick="event.preventDefault();outlookProspect(${p.id})">${esc(p.email)}</a> <span style='font-size:10px'>↗</span> <button class="btn btn-xs btn-outline" style="padding:1px 7px;font-size:11px" title="Copier l'email" onclick="copyFieldP(${p.id},'email')">📋</button>`:'—'}</span></div><div><div class="form-label">Téléphone${PEN('tel','text')}</div><span id="fv-tel">${p.tel?`${esc(p.tel)} <button class="btn btn-xs btn-outline" style="padding:1px 7px;font-size:11px" title="Copier le téléphone" onclick="copyFieldP(${p.id},'tel')">📋</button>`:'—'}</span></div><div><div class="form-label">Offre${PEN('offre','offre')}</div><span id="fv-offre">${esc(p.offre)}</span></div><div><div class="form-label">Statut${PEN('statut','statut')}</div><span id="fv-statut">${prospectStatutControl(p)} ${attenteBadge(p)}</span></div><div><div class="form-label">Source</div>${esc(p.source||'Manuel')}</div><div><div class="form-label">Valeur${PEN('valeur','text')}</div><span id="fv-valeur">${p.valeur?p.valeur+'€':'—'}</span></div><div><div class="form-label">1er contact</div>${p.date||'—'}</div></div><div class="form-label">LinkedIn${PEN('linkedin','text')}</div><div style="margin-bottom:10px"><span id="fv-linkedin">${p.linkedin?`<a href="${esc(safeUrl(p.linkedin))}" target="_blank">${esc(p.linkedin)}</a>`:'—'}</span></div><div class="form-label">Notes${PEN('notes','area')}</div><div style="background:var(--light);border-radius:8px;padding:12px;font-size:13px;min-height:50px"><span id="fv-notes">${esc(p.notes||'Aucune note')}</span></div>${procFicheHtml(p)}${prospectCampagneHtml(p)}${prospectHistoHtml(p)}<div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
+  openModal('Fiche prospect',`${_assign}<div class="grid-2" style="gap:10px;margin-bottom:12px"><div><div class="form-label">Nom${PEN('nom','text')}</div><span id="fv-nom"><strong>${esc(p.nom)}</strong></span></div><div><div class="form-label">Poste${PEN('poste','text')}</div><span id="fv-poste">${esc(p.poste||'—')}</span></div><div><div class="form-label">Société${PEN('societe','text')}</div><span id="fv-societe">${esc(p.societe||'—')}</span></div><div><div class="form-label">Email${PEN('email','text')}</div><span id="fv-email">${p.email?`<a href="#" title="Écrire via Outlook Web (compte kipsafe.fr)" onclick="event.preventDefault();outlookProspect(${p.id})">${esc(p.email)}</a> <span style='font-size:10px'>↗</span> <button class="btn btn-xs btn-outline" style="padding:1px 7px;font-size:11px" title="Copier l'email" onclick="copyFieldP(${p.id},'email')">📋</button>`:'—'}</span></div><div><div class="form-label">Téléphone${PEN('tel','text')}</div><span id="fv-tel">${p.tel?`${esc(p.tel)} <button class="btn btn-xs btn-outline" style="padding:1px 7px;font-size:11px" title="Copier le téléphone" onclick="copyFieldP(${p.id},'tel')">📋</button>`:'—'}</span></div><div><div class="form-label">Offre${PEN('offre','offre')}</div><span id="fv-offre">${esc(p.offre)}</span></div><div><div class="form-label">Statut${PEN('statut','statut')}</div><span id="fv-statut">${prospectStatutControl(p)} ${attenteBadge(p)}</span></div><div><div class="form-label">Source</div>${esc(p.source||'Manuel')}</div><div><div class="form-label">Valeur${PEN('valeur','text')}</div><span id="fv-valeur">${p.valeur?p.valeur+'€':'—'}</span></div><div><div class="form-label">1er contact</div>${p.date||'—'}</div></div><div class="form-label">LinkedIn${PEN('linkedin','text')}</div><div style="margin-bottom:10px"><span id="fv-linkedin">${p.linkedin?`<a href="${esc(safeUrl(p.linkedin))}" target="_blank">${esc(p.linkedin)}</a>`:'—'}</span></div><div class="form-label">Notes${PEN('notes','area')}</div><div style="background:var(--light);border-radius:8px;padding:12px;font-size:13px;min-height:50px"><span id="fv-notes">${esc(p.notes||'Aucune note')}</span></div>${rappelFicheHtml(p)}${procFicheHtml(p)}${prospectCampagneHtml(p)}${prospectHistoHtml(p)}<div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
       <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">🔗 Recherche LinkedIn</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${searchLinks(p)}</div>
     </div>`,_canEdit?[{label:'⚙️',cls:'btn-outline',fn:`closeModal();editProspect(${p.id})`},...(canDeleteProspectUI(p)?[{label:'Supprimer',cls:'btn-danger',fn:`deleteProspect(${p.id});closeModal()`}]:[]),{label:'Fermer',cls:'btn-outline',fn:'closeModal()'}]:[{label:'Fermer',cls:'btn-outline',fn:'closeModal()'}]);if(p.camp_prog)campProgInfo(p.id);}
@@ -5808,7 +5899,7 @@ function escJs(s){return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")
 // ═══ START ══════════════════════════════════════════════════
 async function boot(){
   try{const _fv=document.querySelector('link[rel="icon"]');const _hl=document.getElementById('hdr-logo');if(_fv&&_hl)_hl.src=_fv.href;}catch(e){} // b83 : le logo du header réutilise le PNG du favicon (déduplication, −35 Ko)
-  console.log('%cKIPSAFE CRM — v21/12·b105 (Relances : les compteurs additionnent TOUS les envois de la fiche ; journal deduplique ; Envoi programme efface une fois parti)','color:#00AEEF;font-weight:bold');
+  console.log('%cKIPSAFE CRM — v22/12·b106 (Recontact date : la fiche dort jusqu a la date puis remonte — banniere Dashboard, section Appels, tete de liste, pilule ⏰)','color:#00AEEF;font-weight:bold');
   // Authentification Supabase (session persistante, lien de réinitialisation, ou écran de connexion)
   await initPin();
 }
