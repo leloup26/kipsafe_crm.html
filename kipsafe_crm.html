@@ -681,7 +681,7 @@ select.status-badge{max-width:130px;text-overflow:ellipsis}
 
 <div id="app" style="display:none;flex-direction:column;height:100vh;height:100dvh">
   <header>
-    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v22/12·b106</span></div>
+    <div class="h-logo" onclick="showTab('dashboard')" style="cursor:pointer" title="Retour au tableau de bord"><img src="" id="hdr-logo" alt="KIPSAFE" alt="" style="height:30px;width:auto"><span style="font-weight:800;font-size:18px;letter-spacing:1px;color:#fff;margin-left:8px">KIPSAFE</span><span class="badge" style="margin-left:8px">CRM</span><span style="margin-left:6px;font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.5px" title="Version de l'application">v22/12·b107</span></div>
     <div class="h-right"><span id="sync-indic" style="font-size:11px;opacity:.75;margin-right:4px" title="Dernière synchronisation avec le serveur"></span><button id="refresh-btn" onclick="location.replace(location.pathname+'?v='+Date.now())" title="Recharger l'application — va chercher la dernière version et les données fraîches" style="background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔄</button><button id="notif-bell" onclick="openNotifPanel()" title="Notifications" style="position:relative;background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:10px;padding:0;line-height:1">🔔<span id="notif-badge" style="display:none;position:absolute;top:-5px;right:-6px;background:#ef4444;color:#fff;font-size:9px;font-weight:700;min-width:14px;height:14px;line-height:14px;border-radius:99px;text-align:center;padding:0 2px"></span></button><select id="header-viewas" style="display:none;font-size:11px;padding:3px 6px;border-radius:6px;border:none;margin-right:8px" onchange="setMemberFilter(this.value)"></select><span id="header-user" style="font-size:12px;color:#fff;margin-right:8px"></span><button id="admin-mode-btn" onclick="toggleAdminMode()" style="display:none;font-size:10px;padding:3px 8px;border:none;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;cursor:pointer;margin-right:6px;font-weight:700">🔑</button><span id="sync-pill" class="sync-pill" style="background:#fef9c3;color:#92400e">⏳ Sync...</span>&nbsp;<span id="lock-timer" style="font-size:10px;color:rgba(255,255,255,.6);margin-right:6px"></span><span class="h-date" id="header-date"></span><span class="undo-wrap"><button id="undo-btn" class="undo-btn" onclick="undoLast()">↩️ Annuler<span id="undo-count" class="undo-count" style="display:none"></span></button><button id="undo-more" class="undo-more" onclick="undoTogglePanel()" title="Historique / points de restauration">▾</button></span><button class="lock-btn" onclick="lockApp()">🔓 Verrouiller</button></div>
     <div id="undo-panel" class="undo-panel"><div class="undo-head"><span>↩️ Points de restauration</span><button class="undo-close" onclick="undoClosePanel()" aria-label="Fermer">×</button></div><div class="undo-hint">Clique une action pour revenir à cet état. Sans risque : rien n'est réellement perdu.</div><div id="undo-list" class="undo-listbox"></div></div>
   </header>
@@ -1060,7 +1060,7 @@ function rappelRetire(id,from){
   renderProspects();renderDashboard();
   if(from==='fiche')rappelFvRefresh(id);
 }
-function rappelFvRefresh(id){const p=prospects.find(x=>x.id===id);const el=document.getElementById('fv-rappel');if(el&&p)el.outerHTML=rappelFicheHtml(p);}
+function rappelFvRefresh(id){const p=prospects.find(x=>x.id===id);const el=document.getElementById('fv-rappel');if(el&&p)el.outerHTML=rappelFicheHtml(p);const pr=document.getElementById('fv-process');if(pr&&p)pr.outerHTML=procFicheHtml(p); /* b107 : le bouton 🗓️ du Parcours suit l'état du rappel */}
 function rappelOuvre(id,px){const f=document.getElementById(px+'-form-'+id);if(!f)return;const v=f.style.display==='none';f.style.display=v?'flex':'none';
   if(v){const di=document.getElementById(px+'-date-'+id);if(di&&!di.value){const t=new Date();t.setDate(t.getDate()+7);di.value=localDate(t);}if(di)di.focus();}}
 function rappelFormHtml(id,px,d,m){
@@ -1081,7 +1081,7 @@ function rappelFicheHtml(p){
       +'</div>'
       +(fut?'<div style="font-size:11.5px;color:var(--muted);margin-top:4px">La fiche dort : sortie de 🔥 À appeler et de ⚠️ Process incomplet. Le '+rappelDateFr(d)+', elle remonte toute seule — bannière du Dashboard, section ⏰ des Appels du jour, tête de liste.</div>':'');
   } else if(can){
-    inner='<button class="btn btn-sm btn-outline" onclick="rappelOuvre('+p.id+',\'rpf\')">🗓️ À recontacter plus tard… (vacances, indisponible)</button>';
+    inner='<button class="btn btn-sm" style="background:#eff6ff;border:1.5px solid #0369a1;color:#0369a1;font-weight:700" onclick="rappelOuvre('+p.id+',\'rpf\')">🗓️ À rappeler plus tard — choisir une date (vacances, indisponible)</button>'; /* b107 : bouton bien visible, dans les mots de Samuel */
   }
   if(!inner)return '<div id="fv-rappel"></div>';
   return '<div id="fv-rappel" style="margin-top:12px'+(d?';background:'+(fut?'#eff6ff':'#fef2f2')+';border:1px solid '+(fut?'#bfdbfe':'#fecaca')+';border-radius:10px;padding:10px 12px':'')+'">'+inner+(can?rappelFormHtml(p.id,'rpf',d,p.rappel_motif):'')+'</div>';
@@ -1161,7 +1161,7 @@ function procFicheHtml(p){const s=procState(p);const h=Array.isArray(p.historiqu
   out+='</div>';
   const ev=[];if((p.camp_open||0)>0)ev.push('👁 mail ouvert ×'+p.camp_open);if(p.camp_secs)ev.push('📄 plaquettes '+(p.camp_secs>=60?Math.round(p.camp_secs/60)+' min':p.camp_secs+' s'));else if(p.camp_docs)ev.push('📄 plaquette vue');
   if(ev.length)out+='<div style="margin:6px 0 2px">'+ev.map(e=>'<span class="pc-evt">'+e+'</span>').join(' ')+'</div>';
-  if(canEditProspect(p))out+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-sm btn-primary" onclick="markCall('+p.id+',false)">📞 J\'ai appelé — pas eu</button><button class="btn btn-sm btn-primary" onclick="markCall('+p.id+',true)">📞 J\'ai eu quelqu\'un</button></div>';
+  if(canEditProspect(p))out+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-sm btn-primary" onclick="markCall('+p.id+',false)">📞 J\'ai appelé — pas eu</button><button class="btn btn-sm btn-primary" onclick="markCall('+p.id+',true)">📞 J\'ai eu quelqu\'un</button>'+(rappelDe(p)?'':'<button class="btn btn-sm" style="border:1.5px solid #0369a1;color:#0369a1;background:#fff" onclick="rappelOuvre('+p.id+',\'rpf\')">🗓️ Rappeler plus tard…</button>')+'</div>'; /* b107 : l'accès à la date là où sont les yeux, à côté des boutons d'appel */
   return '<div id="fv-process">'+out+'</div>';}
 const OFFRES=['Debal Cyber','Infogérance','PEM Promisec','Multi'];
 const SOURCES=['Manuel','LinkedIn','Lusha','Apollo','Pappers','Référence','Prospection 2026','Autre'];
@@ -1370,7 +1370,7 @@ function isSuperAdminMode(){return isSuperAdmin()&&adminMode;} // b81 : = super 
 function canDeleteProspectUI(p){if(isDirection())return adminMode;return canEditProspect(p);} // b81 : la direction doit activer la clé pour voir/utiliser 🗑️
 function roleLabel(r){return ({admin:'👑 Super admin',co_admin:'⭐ Admin',resp_pole:'🧭 Resp. pôle',collab:'Commercial'})[r]||r;}
 function newProspectId(){return Date.now()*1000+Math.floor(Math.random()*1000);}
-const BUILD_NUM=106; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
+const BUILD_NUM=107; // b78 : à incrémenter À CHAQUE livraison (avec le badge) — sert au verrou de version
 function checkMinBuild(){try{
   const mb=Number(load('min_build',0)||0);
   if(mb<=BUILD_NUM||document.getElementById('upd-overlay'))return;
@@ -1416,7 +1416,42 @@ function inScope(item){
 }
 // Propriétaire par défaut d'un nouvel élément = l'utilisateur courant
 function defaultOwner(){return currentUser?currentUser.id:'admin';}
-function outlookProspect(id){const p=prospects.find(x=>x.id===id);const to=((p&&p.email)||'').trim();if(!to)return;window.open('https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(to),'_blank');}
+function outlookProspect(id){const p=prospects.find(x=>x.id===id);const to=((p&&p.email)||'').trim();if(!to)return;const w=window.open('https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(to),'_blank');if(w)mailParti(id);/* b107 : le mail parti compte tout seul (statut + process), annulable — rien compté si le navigateur a bloqué la fenêtre */}
+const MAIL_AVANCE={'Nouveau':'Envoyé','Mail programmé':'Envoyé','Envoyé':'Relancé','Ouvert':'Relancé'};/* b107 : 1er mail → Envoyé, mail suivant → Relancé ; jamais de rétrogradation, jamais de réveil d'un Signé/Clôturé, et la clôture reste 100 % MANUELLE */
+function toastHtml(html,ms){const t=document.getElementById('toast');if(!t)return;t.innerHTML=html;t.classList.add('show');clearTimeout(window._toastHtmlT);window._toastHtmlT=setTimeout(function(){t.classList.remove('show');},ms||3000);}
+function mailParti(id){
+  const p=prospects.find(x=>x.id===id);if(!p||!canEditProspect(p))return;
+  const h=Array.isArray(p.historique)?p.historique:[];
+  const now=new Date();const dNow=String(now.getDate()).padStart(2,'0')+'/'+String(now.getMonth()+1).padStart(2,'0')+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(h[0]&&h[0].type==='✉️'&&h[0].d===dNow)return;/* double clic dans la même minute : un seul mail compté */
+  const old={statut:p.statut,statut_depuis:p.statut_depuis,rappel_date:p.rappel_date,rappel_motif:p.rappel_motif};
+  const n0=mailsCount(p)+1;/* numéro du mail calculé AVANT de toucher au statut (mailsCount rattrape sur le statut) */
+  let added=0;const info=[];
+  if(rappelEchu(p)){const rd=rappelDateFr(p.rappel_date);delete p.rappel_date;delete p.rappel_motif;prospectLog(id,'🗓️','Recontact du '+rd+' : mail envoyé — rappel levé');added++;info.push('recontact fait');}
+  /* ⚠️ prospectLog REMPLACE l'objet fiche → toujours retrouver p avant d'écrire après un log */
+  const ns=MAIL_AVANCE[old.statut];
+  if(ns){const p1=prospects.find(x=>x.id===id);p1.statut=ns;p1.statut_depuis=Date.now();prospectLog(id,'🔖','Statut : '+(old.statut||'—')+' → '+ns+' (mail envoyé)');added++;info.push('statut → '+ns);}
+  prospectLog(id,'✉️','Mail '+n0+' envoyé depuis la fiche (Outlook)');added++;
+  window._mailUndo={id:id,old:old,added:added};
+  save('prospects',prospects);renderProspects();renderDashboard();
+  const p2=prospects.find(x=>x.id===id);
+  const fv=document.getElementById('fv-statut');if(fv&&p2)fv.innerHTML=prospectStatutControl(p2)+' '+attenteBadge(p2);
+  rappelFvRefresh(id);/* met à jour le bloc recontact ET la carte Parcours de la fiche ouverte */
+  const s=procState(p2);
+  toastHtml('✉️ Mail compté — '+Math.min(s.mt,PROC_MAILS)+'/'+PROC_MAILS+(info.length?' · '+info.join(' · '):'')+' <button class="btn btn-sm" style="margin-left:8px;background:#fff;color:#0f172a;border:1px solid #cbd5e1" onclick="mailAnnule()">↩️ Annuler</button>',9000);
+}
+function mailAnnule(){
+  const u=window._mailUndo;if(!u)return;window._mailUndo=null;
+  const p=prospects.find(x=>x.id===u.id);if(!p)return;
+  p.statut=u.old.statut;p.statut_depuis=u.old.statut_depuis;
+  if(u.old.rappel_date)p.rappel_date=u.old.rappel_date;else delete p.rappel_date;
+  if(u.old.rappel_motif)p.rappel_motif=u.old.rappel_motif;else delete p.rappel_motif;
+  if(Array.isArray(p.historique))p.historique.splice(0,Math.min(u.added,p.historique.length));/* mes entrées sont en tête du journal (unshift) */
+  save('prospects',prospects);renderProspects();renderDashboard();
+  const fv=document.getElementById('fv-statut');if(fv)fv.innerHTML=prospectStatutControl(p)+' '+attenteBadge(p);
+  rappelFvRefresh(u.id);
+  toastHtml('↩️ Annulé — rien compté',2500);
+}
 // ── Appartenance d'un prospect : qui se l'est assigné + verrou d'écriture (info visible par TOUS) ──
 function prospectHolder(p){ if(!p)return ''; const h=p.pris_par||((p.owner&&p.owner!=='admin')?p.owner:''); return (h&&memberById(h))?h:''; }
 // Cloisonnement (b61) : un collaborateur ne voit que SES prospects (pris/assignés/créés par lui) + le pool non attribué. Le compte admin voit tout.
@@ -2112,9 +2147,15 @@ function telHrefOf(t){const n=String(t||'').replace(/[^+\d]/g,'');if(!n)return '
 function _normSoc(s){return _norm(s).replace(/[^a-z0-9]/g,'');}
 function appelFicheOf(f){
   if(f&&f.id!=null){const p=prospects.find(x=>String(x.id)===String(f.id));if(p)return p;}
-  const k=_normSoc(f&&f.societe);if(!k)return null;
-  const m=prospects.filter(p=>_normSoc(p.societe)===k);
-  return m.length?m[0]:null; // appariement par société quand la liste ne porte pas l'id (toujours fournir f.id quand on l'a)
+  const k=_normSoc(f&&f.societe);
+  if(k){
+    let m=prospects.filter(p=>_normSoc(p.societe)===k);
+    if(!m.length&&k.length>=6)m=prospects.filter(p=>{const s=_normSoc(p.societe);return s.length>=6&&(s.includes(k)||k.includes(s));});/* b107 : « Certipaq » retrouve « Certipaq (Certipaq) » — l'un contient l'autre */
+    if(m.length)return m[0];
+  }
+  const td=String(f&&f.tel||'').replace(/\D/g,'').replace(/^33/,'0');
+  if(td.length>=9){const p=prospects.find(x=>String(x.tel||'').replace(/\D/g,'').replace(/^33/,'0')===td);if(p)return p;}/* b107 : à défaut, le numéro tranche — « Éts Gaston Mialaret (Caen) » retrouve la fiche au même 02 31 53 35 70 */
+  return null; // appariement par société quand la liste ne porte pas l'id (toujours fournir f.id quand on l'a)
 }
 function appelStatueInfo(p){ // la fiche a-t-elle été statuée AUJOURD'HUI ? (boutons d'ici, ou changement de statut ailleurs dans le CRM)
   if(!p)return {oui:false,lbl:''};
@@ -2196,7 +2237,7 @@ function appelCardHtml(f,p,st,A,sfx){
   }else if(pid){
     btns='<div class="ap-apres">🔒 Fiche assignée à '+esc(firstName(prospectHolder(p)))+' — statuts réservés.</div>';
   }else{
-    btns='<div class="ap-apres" style="color:#b3261e">⚠️ Société introuvable dans les fiches — ouvre 👥 Prospects pour la retrouver (ou demande à la prospection d\'ajouter son id dans la liste du soir).</div>';
+    btns='<div class="ap-apres" style="color:#b3261e">⚠️ Fiche introuvable dans 👥 Prospects, même par nom et par numéro.</div><div style="margin-top:6px"><button class="btn btn-sm btn-primary" data-soc="'+esc(f.societe||'')+'" data-tel="'+esc(f.tel||'')+'" onclick="appelCreerFiche(this.dataset.soc,this.dataset.tel)">➕ Créer la fiche ('+esc(f.societe||'sans nom')+')</button></div>';/* b107 : au lieu d\'envoyer chercher ailleurs, on crée la fiche pré-remplie ici */
   }
   return '<div class="ap-c'+(st.oui?' ap-done':'')+'">'+head+body+btns+'</div>';
 }
@@ -2851,7 +2892,7 @@ function prospectTaille(p){const n=prospectEffectif(p);if(n===null)return 'incon
 // Secteur : la famille avant le « · » (ex. « Experts-comptables & commissaires aux comptes · … »).
 function prospectSecteur(p){return (''+(p.secteur||'')).split('·')[0].trim();}
 function fillSecteurFilter(){const sel=document.getElementById('filter-secteur');if(!sel)return;const cur=sel.value;const cnt={};prospects.forEach(p=>{const k=prospectSecteur(p);if(k)cnt[k]=(cnt[k]||0)+1;});const keys=Object.keys(cnt).sort((a,b)=>a.localeCompare(b,'fr'));const sig=keys.join('|');if(sel.dataset.sig===sig)return;sel.dataset.sig=sig;sel.innerHTML='<option value="">🗂 Secteur : tous</option>'+keys.map(k=>`<option value="${esc(k)}">${esc(k)} (${cnt[k]})</option>`).join('');if(keys.includes(cur))sel.value=cur;}
-function getFiltered(){fillSecteurFilter();const ft=document.getElementById('filter-taille')?.value||'';const fsec=document.getElementById('filter-secteur')?.value||'';const q=_norm(document.getElementById('search-prospect')?.value||'');const fo=document.getElementById('filter-offre')?.value||'';const fs=document.getElementById('filter-source')?.value||'';const fc=document.getElementById('filter-cat')?.value||'';const fpool=document.getElementById('filter-pool')?.value||'';const qd=q.replace(/\D/g,'').replace(/^33/,'0');return prospects.filter(p=>{const match=!q||_norm(p.nom+' '+(p.societe||'')+' '+(p.poste||'')+' '+(p.email||'')).includes(q)||(qd.length>=6&&String(p.tel||'').replace(/\D/g,'').replace(/^33/,'0').includes(qd));/* b102 : la recherche couvre aussi email et téléphone (chiffres seuls, +33 = 0) */const mo=!fo||p.offre===fo;const ms=!fs||p.source===fs;const mc=!fc||(p.categorie||'Prospect')===fc;const mm=!window._memberFilter||(p.owner||'admin')===window._memberFilter;const mpool=!fpool||(fpool==='mine'?prospectHolder(p)===(currentUser?currentUser.id:'admin'):fpool==='complete'?prospectComplet(p):fpool==='verif'?!!p.verif:fpool.startsWith('niv-')?prospectNiveau(p)===fpool.slice(4):(p.pool&&!p.pris_par));const mt=!ft||prospectTaille(p)===ft;const msec=!fsec||prospectSecteur(p)===fsec;return match&&mo&&ms&&mc&&mm&&mpool&&mt&&msec&&prospectVisible(p);}).sort(function(a,b){const _re=(rappelEchu(b)?1:0)-(rappelEchu(a)?1:0);if(_re)return _re;if(rappelEchu(a)&&rappelEchu(b))return a.rappel_date<b.rappel_date?-1:a.rappel_date>b.rappel_date?1:0;/* b106 : la date de recontact est arrivée → tête de liste, la plus ancienne d'abord */if(currentUser&&currentUser.region==='sud'){const d=(prospectSud(b)?1:0)-(prospectSud(a)?1:0);if(d)return d;}return prospectScore(b)-prospectScore(a);});}
+function getFiltered(){fillSecteurFilter();const ft=document.getElementById('filter-taille')?.value||'';const fsec=document.getElementById('filter-secteur')?.value||'';const q=_norm(document.getElementById('search-prospect')?.value||'');const fo=document.getElementById('filter-offre')?.value||'';const fs=document.getElementById('filter-source')?.value||'';const fc=document.getElementById('filter-cat')?.value||'';const fpool=document.getElementById('filter-pool')?.value||'';const qd=q.replace(/\D/g,'').replace(/^33/,'0');return prospects.filter(p=>{const match=!q||_norm(p.nom+' '+(p.societe||'')+' '+(p.poste||'')+' '+(p.email||'')+' '+(p.ville||'')+' '+(p.notes||'')).includes(q)||(qd.length>=6&&String(p.tel||'').replace(/\D/g,'').replace(/^33/,'0').includes(qd));/* b102 : la recherche couvre aussi email et téléphone (chiffres seuls, +33 = 0) ; b107 : + ville et notes (un email noté à la main doit se retrouver) */const mo=!fo||p.offre===fo;const ms=!fs||p.source===fs;const mc=!fc||(p.categorie||'Prospect')===fc;const mm=!window._memberFilter||(p.owner||'admin')===window._memberFilter;const mpool=!fpool||(fpool==='mine'?prospectHolder(p)===(currentUser?currentUser.id:'admin'):fpool==='complete'?prospectComplet(p):fpool==='verif'?!!p.verif:fpool.startsWith('niv-')?prospectNiveau(p)===fpool.slice(4):(p.pool&&!p.pris_par));const mt=!ft||prospectTaille(p)===ft;const msec=!fsec||prospectSecteur(p)===fsec;return match&&mo&&ms&&mc&&mm&&mpool&&mt&&msec&&prospectVisible(p);}).sort(function(a,b){const _re=(rappelEchu(b)?1:0)-(rappelEchu(a)?1:0);if(_re)return _re;if(rappelEchu(a)&&rappelEchu(b))return a.rappel_date<b.rappel_date?-1:a.rappel_date>b.rappel_date?1:0;/* b106 : la date de recontact est arrivée → tête de liste, la plus ancienne d'abord */if(currentUser&&currentUser.region==='sud'){const d=(prospectSud(b)?1:0)-(prospectSud(a)?1:0);if(d)return d;}const sa=_norm(a.societe||a.nom||''),sb=_norm(b.societe||b.nom||'');if(sa!==sb)return sa<sb?-1:1;/* b107 : la liste se lit par société, comme un annuaire — deux contacts d'une même société se suivent (les vues 🔥, Ouvert et attentes gardent leur propre tri) */return _norm(a.nom||'')<_norm(b.nom||'')?-1:1;});}
 let _searchT=null;function searchDebounce(){if(_searchT)clearTimeout(_searchT);_searchT=setTimeout(function(){_searchT=null;renderProspects();},180);} // b83 : la liste ne se reconstruit plus à chaque frappe
 function _norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');} // b83 : recherche insensible aux accents (« securite » trouve « sécurité »)
 function setStatut(s){activeStatut=s;renderProspects();}
@@ -2872,7 +2913,7 @@ function renderStatusBar(base){const bar=document.getElementById('status-bar');i
   if(rapT)h+=`<button class="st${activeStatut==='__rappel'?' active':''}" onclick="setStatut('__rappel')" title="Fiches avec une date de recontact (vacances, indisponible) — en rouge : la date est arrivée, c'est le moment" style="${activeStatut==='__rappel'?'':(rapN?'border-color:#C00000;color:#C00000':'border-color:#0369a1;color:#0369a1')}">⏰ À recontacter <span class="cnt"${rapN?' style="background:#dc2626;color:#fff"':''}>${rapN||rapT}</span></button>`;
   STATUTS.forEach(s=>{if(s==='Mail programmé')return;h+=`<button class="st${activeStatut===s?' active':''}" onclick="setStatut('${s}')" title="Les fiches au statut ${s}">${s} <span class="cnt">${cnt[s]||0}</span></button>`;});
   bar.innerHTML=h;}
-function renderProspects(){migrStatuts();const base=getFiltered();const _fk=[document.getElementById('search-prospect')?.value||'',activeStatut,document.getElementById('filter-offre')?.value||'',document.getElementById('filter-source')?.value||'',document.getElementById('filter-cat')?.value||'',document.getElementById('filter-pool')?.value||'',document.getElementById('filter-taille')?.value||'',document.getElementById('filter-secteur')?.value||'',window._memberFilter||''].join('|');if(_fk!==window._listKey){window._listKey=_fk;window._listShow=200;}renderStatusBar(base);const _apM=(prospectsSub==='appels');const _apC=document.getElementById('appels-content');if(_apC)_apC.style.display=_apM?'':'none';const _prC=document.getElementById('prospects-container');if(_prC)_prC.style.display=_apM?'none':'';const _tbC=document.querySelector('#panel-prospects .toolbar');if(_tbC)_tbC.style.display=_apM?'none':'';const _sbC=document.getElementById('status-bar');if(_sbC)_sbC.style.display=_apM?'none':'';const _bf=document.getElementById('sub-fiches');if(_bf)_bf.className='btn btn-sm '+(_apM?'btn-outline':'btn-primary');const _ba=document.getElementById('sub-appels');if(_ba)_ba.className='btn btn-sm '+(_apM?'btn-primary':'btn-outline');if(_apM){renderAppels();}else if(currentView==='kanban')renderKanban(base);else renderList((function(){const _me=currentUser?currentUser.id:'admin';if(activeStatut==='__mine')return base.filter(p=>prospectHolder(p)===_me);if(activeStatut==='__hot')return base.filter(p=>dansListeAppel(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>callWeight(b)-callWeight(a));if(activeStatut==='__proc')return base.filter(p=>ST_CYCLE.indexOf(p.statut)>=0&&!procState(p).full&&!rappelFutur(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));/* b102 : la liste de travail, du plus ancien au plus récent ; b106 : sans les fiches qui dorment */if(activeStatut==='__rappel')return base.filter(p=>rappelDe(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>((rappelEchu(b)?1:0)-(rappelEchu(a)?1:0))||(a.rappel_date<b.rappel_date?-1:a.rappel_date>b.rappel_date?1:0));/* b106 : la date est arrivée en premier, puis par date croissante */if(activeStatut){/* b100 : transparence (b76) aussi sur les filtres par statut ; « Ouvert » trié par relectures, les autres attentes du plus ancien au plus récent (b101) */const l=base.filter(p=>p.statut===activeStatut&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me));if(activeStatut==='Ouvert')l.sort((a,b)=>(b.camp_open||0)-(a.camp_open||0));else if(ST_ATTENTE.indexOf(activeStatut)>=0)l.sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));return l;}return base;})());if(!window._campSyncAt||Date.now()-window._campSyncAt>60000){window._campSyncAt=Date.now();if(typeof campSync==='function')campSync();}}
+function renderProspects(){migrStatuts();const base=getFiltered();const _fk=[document.getElementById('search-prospect')?.value||'',activeStatut,document.getElementById('filter-offre')?.value||'',document.getElementById('filter-source')?.value||'',document.getElementById('filter-cat')?.value||'',document.getElementById('filter-pool')?.value||'',document.getElementById('filter-taille')?.value||'',document.getElementById('filter-secteur')?.value||'',window._memberFilter||''].join('|');if(_fk!==window._listKey){window._listKey=_fk;window._listShow=200;}renderStatusBar(base);const _apM=(prospectsSub==='appels');const _apC=document.getElementById('appels-content');if(_apC)_apC.style.display=_apM?'':'none';const _prC=document.getElementById('prospects-container');if(_prC)_prC.style.display=_apM?'none':'';const _tbC=document.querySelector('#panel-prospects .toolbar');if(_tbC)_tbC.style.display=_apM?'none':'';const _sbC=document.getElementById('status-bar');if(_sbC)_sbC.style.display=_apM?'none':'';const _bf=document.getElementById('sub-fiches');if(_bf)_bf.className='btn btn-sm '+(_apM?'btn-outline':'btn-primary');const _ba=document.getElementById('sub-appels');if(_ba)_ba.className='btn btn-sm '+(_apM?'btn-primary':'btn-outline');if(_apM){renderAppels();}else if(currentView==='kanban')renderKanban(base);else renderList((function(){const _me=currentUser?currentUser.id:'admin';const _q=(document.getElementById('search-prospect')?.value||'').trim();if(_q)return base;/* b107 : une recherche tapée cherche PARTOUT — la pilule de statut active ne cache plus rien */if(activeStatut==='__mine')return base.filter(p=>prospectHolder(p)===_me);if(activeStatut==='__hot')return base.filter(p=>dansListeAppel(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>callWeight(b)-callWeight(a));if(activeStatut==='__proc')return base.filter(p=>ST_CYCLE.indexOf(p.statut)>=0&&!procState(p).full&&!rappelFutur(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));/* b102 : la liste de travail, du plus ancien au plus récent ; b106 : sans les fiches qui dorment */if(activeStatut==='__rappel')return base.filter(p=>rappelDe(p)&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me)).sort((a,b)=>((rappelEchu(b)?1:0)-(rappelEchu(a)?1:0))||(a.rappel_date<b.rappel_date?-1:a.rappel_date>b.rappel_date?1:0));/* b106 : la date est arrivée en premier, puis par date croissante */if(activeStatut){/* b100 : transparence (b76) aussi sur les filtres par statut ; « Ouvert » trié par relectures, les autres attentes du plus ancien au plus récent (b101) */const l=base.filter(p=>p.statut===activeStatut&&(isDirection()||!prospectHolder(p)||prospectHolder(p)===_me));if(activeStatut==='Ouvert')l.sort((a,b)=>(b.camp_open||0)-(a.camp_open||0));else if(ST_ATTENTE.indexOf(activeStatut)>=0)l.sort((a,b)=>(a.statut_depuis||9e15)-(b.statut_depuis||9e15));return l;}return base;})());if(!window._campSyncAt||Date.now()-window._campSyncAt>60000){window._campSyncAt=Date.now();if(typeof campSync==='function')campSync();}}
 
 function searchLinks(p){
   const name=encodeURIComponent(p.nom||'');
@@ -2918,15 +2959,17 @@ function renderKanban(fp){
 }
 
 function renderList(fp){
-  if(!fp.length){document.getElementById('prospects-container').innerHTML='<div class="empty"><div class="empty-icon">👥</div><div class="empty-text">Aucun prospect</div></div>';return;}
+  const _q=(document.getElementById('search-prospect')?.value||'').trim();
+  if(!fp.length){document.getElementById('prospects-container').innerHTML=_q?'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Aucune fiche pour « '+esc(_q)+' » — cherché dans les noms, sociétés, emails, téléphones, villes et notes, tous statuts confondus.</div><div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn btn-outline" onclick="document.getElementById(\'search-prospect\').value=\'\';renderProspects()">✕ Effacer la recherche</button><button class="btn btn-primary" onclick="prospectDepuisRecherche()">➕ Créer la fiche</button></div></div>':'<div class="empty"><div class="empty-icon">👥</div><div class="empty-text">Aucun prospect</div></div>';return;}/* b107 : une recherche sans résultat propose de créer la fiche pré-remplie */
   const _total=fp.length;const _show=window._listShow||200;
   if(_total>_show+60)fp=fp.slice(0,_show); // b83 : on ne construit que les premières lignes — « Afficher plus » pour la suite
-  let html=`<div class="card" style="overflow-x:auto"><table class="prospects-table prospects-table--clickable"><thead><tr><th>Nom / Poste</th><th>Société</th><th>Offre</th><th>Contact</th><th>Source</th><th>Statut</th><th title="Le process avant clôture : 2 mails + 2 appels — vert = fait, jaune = en cours">Process</th><th title="En attente depuis — sur les statuts Envoyé, Ouvert, Relancé, À rappeler">⏳</th><th>Valeur</th><th>Liens</th><th></th></tr></thead><tbody>`;
+  let html=_q?'<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:12.5px;color:#1e40af;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span>🔍 <strong>'+_total+'</strong> fiche'+(_total>1?'s':'')+' pour « '+esc(_q)+' » — cherché partout, tous statuts confondus</span><button class="btn btn-sm btn-outline" onclick="document.getElementById(\'search-prospect\').value=\'\';renderProspects()">✕ Effacer</button></div>':'';/* b107 : la recherche dit où elle a cherché et s'efface d'un clic */
+  html+=`<div class="card" style="overflow-x:auto"><table class="prospects-table prospects-table--clickable"><thead><tr><th>Société</th><th>Contact / Poste</th><th>Offre</th><th>Contact</th><th>Source</th><th>Statut</th><th title="Le process avant clôture : 2 mails + 2 appels — vert = fait, jaune = en cours">Process</th><th title="En attente depuis — sur les statuts Envoyé, Ouvert, Relancé, À rappeler">⏳</th><th>Valeur</th><th>Liens</th><th></th></tr></thead><tbody>`;
   fp.forEach(p=>{
     const stCls='st-'+String(p.statut||'').toLowerCase().replace(/[éèê]/g,'e').replace(/à/g,'a').replace(/ô/g,'o').replace(/[^a-z0-9]/g,'');
     html+=`<tr onclick="viewProspect(${p.id})" style="cursor:pointer" title="Ouvrir la fiche">
-      <td>${niveauBadge(p)} <strong>${esc(p.nom)}</strong> ${prospectOwnerBadge(p)}${p.poste?`<br><span style="font-size:10px;color:var(--secondary)">${esc(p.poste)}</span>`:''}${prospectHeat(p)>0||prioDot(p)?`<br><span style="font-size:10px;color:#c2410c;font-weight:600" title="Score d'activité campagne — plaquette téléchargée > consultée > clic > ouverture, doublé si moins de 48 h">${prioDot(p)}${prospectHeat(p)>0?`🔥${prospectHeat(p)} · ${heatBadges(p)}`:'priorité manuelle'}</span>`:''}</td>
-      <td>${esc(p.societe||'—')}</td>
+      <td>${niveauBadge(p)} <strong>${esc(p.societe||p.nom||'—')}</strong> ${prospectOwnerBadge(p)}${prospectHeat(p)>0||prioDot(p)?`<br><span style="font-size:10px;color:#c2410c;font-weight:600" title="Score d'activité campagne — plaquette téléchargée > consultée > clic > ouverture, doublé si moins de 48 h">${prioDot(p)}${prospectHeat(p)>0?`🔥${prospectHeat(p)} · ${heatBadges(p)}`:'priorité manuelle'}</span>`:''}</td>
+      <td>${esc(p.nom)}${p.poste?`<br><span style="font-size:10px;color:var(--secondary)">${esc(p.poste)}</span>`:''}</td>
       <td><span class="axe-badge" style="background:#dbeafe;color:#1d4ed8">${esc(p.offre)}</span></td>
       <td style="font-size:11px">${p.email?`<a href="#" title="Écrire via Outlook Web" onclick="event.stopPropagation();event.preventDefault();outlookProspect(${p.id})">${esc(p.email)}</a>`:''}<br>${telLink(p)}</td>
       <td><span class="status-badge" style="background:var(--light)">${p.source||'—'}</span></td>
@@ -3756,6 +3799,8 @@ function viewProspect(id){const p=prospects.find(x=>x.id===id);if(!p)return;if(!
       <div style="display:flex;gap:6px;flex-wrap:wrap">${searchLinks(p)}</div>
     </div>`,_canEdit?[{label:'⚙️',cls:'btn-outline',fn:`closeModal();editProspect(${p.id})`},...(canDeleteProspectUI(p)?[{label:'Supprimer',cls:'btn-danger',fn:`deleteProspect(${p.id});closeModal()`}]:[]),{label:'Fermer',cls:'btn-outline',fn:'closeModal()'}]:[{label:'Fermer',cls:'btn-outline',fn:'closeModal()'}]);if(p.camp_prog)campProgInfo(p.id);}
 function openAddProspect(){openProspectModal(null);}
+function appelCreerFiche(soc,tel){openProspectModal(null);setTimeout(function(){const s=document.getElementById('f-societe');if(s&&soc)s.value=soc;const t=document.getElementById('f-tel');if(t&&tel)t.value=tel;const n=document.getElementById('f-nom');if(n)n.focus();},60);}/* b107 : depuis une carte d'appel sans fiche — société et téléphone déjà remplis */
+function prospectDepuisRecherche(){const q=(document.getElementById('search-prospect')?.value||'').trim();openProspectModal(null);setTimeout(function(){if(!q)return;const digits=q.replace(/\D/g,'');const f=(digits.length>=6&&digits.length>=q.replace(/\s/g,'').length-2)?document.getElementById('f-tel'):document.getElementById('f-societe');if(f)f.value=q;const n=document.getElementById('f-nom');if(n)n.focus();},60);}/* b107 : recherche sans résultat → le texte tapé pré-remplit la société (ou le téléphone si c'est un numéro) */
 let _enrichRunning=false;
 function editProspect(id){const p=prospects.find(x=>x.id===id);if(!p)return;if(!canEditProspect(p)){toast('🔒 Assigné à '+firstName(prospectHolder(p))+' — seul(e) lui/elle (ou l\'admin) peut modifier');return;}openProspectModal(p);}
 function openProspectModal(p){
@@ -5899,7 +5944,7 @@ function escJs(s){return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")
 // ═══ START ══════════════════════════════════════════════════
 async function boot(){
   try{const _fv=document.querySelector('link[rel="icon"]');const _hl=document.getElementById('hdr-logo');if(_fv&&_hl)_hl.src=_fv.href;}catch(e){} // b83 : le logo du header réutilise le PNG du favicon (déduplication, −35 Ko)
-  console.log('%cKIPSAFE CRM — v22/12·b106 (Recontact date : la fiche dort jusqu a la date puis remonte — banniere Dashboard, section Appels, tete de liste, pilule ⏰)','color:#00AEEF;font-weight:bold');
+  console.log('%cKIPSAFE CRM — v22/12·b107 (Rappeler plus tard bien visible : bouton bleu dans la fiche + acces direct a cote des boutons d appel)','color:#00AEEF;font-weight:bold');
   // Authentification Supabase (session persistante, lien de réinitialisation, ou écran de connexion)
   await initPin();
 }
